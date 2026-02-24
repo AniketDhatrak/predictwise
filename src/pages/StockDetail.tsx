@@ -3,7 +3,7 @@ import { ArrowLeft, TrendingUp, TrendingDown, Shield, AlertTriangle, Zap, CheckC
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from "recharts";
 import Navbar from "@/components/Navbar";
 import SentimentBadge from "@/components/SentimentBadge";
-import { topPicks, priceHistory, marketSentiment } from "@/data/mockData";
+import { allStocks, priceHistory, marketSentiment } from "@/data/mockData";
 
 const riskConfig = {
   Low: { icon: Shield, className: "text-bullish" },
@@ -25,7 +25,7 @@ const ScoreBar = ({ label, value, max = 100 }: { label: string; value: number; m
 
 const StockDetail = () => {
   const { id } = useParams();
-  const stock = topPicks.find(s => s.id === id);
+  const stock = allStocks.find(s => s.id === id);
 
   if (!stock) {
     return (

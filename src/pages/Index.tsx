@@ -36,10 +36,10 @@ const Index = () => (
             Open Dashboard <ArrowRight className="h-4 w-4" />
           </Link>
           <Link
-            to="/screener"
+            to="/stocks"
             className="inline-flex items-center gap-2 rounded-xl border border-border bg-card px-6 py-3 font-semibold transition-all hover:bg-muted"
           >
-            Stock Screener
+            All Stocks
           </Link>
         </div>
         <div className="mt-6 flex items-center justify-center gap-2 text-sm text-muted-foreground">
