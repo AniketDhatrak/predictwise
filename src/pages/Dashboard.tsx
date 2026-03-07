@@ -71,6 +71,7 @@ const Dashboard = () => {
           </aside>
         </div>
       </div>
+      <AIChatPanel />
     </div>
   );
 };

@@ -188,6 +188,7 @@ const StockDetail = () => {
           </div>
         </div>
       </div>
+      <AIChatPanel />
     </div>
   );
 };
