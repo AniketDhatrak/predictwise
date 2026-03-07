@@ -1,0 +1,160 @@
+import { useState, useRef, useEffect } from "react";
+import { MessageSquare, X, Send, Trash2, Sparkles, ChevronUp } from "lucide-react";
+import ReactMarkdown from "react-markdown";
+import { useStockChat } from "@/hooks/useStockChat";
+import { Button } from "@/components/ui/button";
+import { ScrollArea } from "@/components/ui/scroll-area";
+
+const suggestedPrompts = [
+  "Analyze TCS fundamentals",
+  "Top stocks for next 3 months",
+  "Best banking stocks right now",
+  "Which IT stocks look strong?",
+  "Is Reliance a good buy?",
+  "Market outlook today",
+];
+
+const AIChatPanel = () => {
+  const [isOpen, setIsOpen] = useState(false);
+  const [input, setInput] = useState("");
+  const { messages, isLoading, sendMessage, clearChat } = useStockChat();
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
+
+  useEffect(() => {
+    if (scrollRef.current) {
+      scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
+    }
+  }, [messages]);
+
+  const handleSend = () => {
+    const trimmed = input.trim();
+    if (!trimmed || isLoading) return;
+    setInput("");
+    sendMessage(trimmed);
+  };
+
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === "Enter" && !e.shiftKey) {
+      e.preventDefault();
+      handleSend();
+    }
+  };
+
+  if (!isOpen) {
+    return (
+      <button
+        onClick={() => setIsOpen(true)}
+        className="fixed bottom-6 right-6 z-50 flex h-14 w-14 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg transition-transform hover:scale-105 glow-primary"
+      >
+        <MessageSquare className="h-6 w-6" />
+      </button>
+    );
+  }
+
+  return (
+    <div className="fixed bottom-6 right-6 z-50 flex h-[560px] w-[400px] flex-col overflow-hidden rounded-2xl border border-border bg-background shadow-2xl animate-fade-in">
+      {/* Header */}
+      <div className="flex items-center justify-between border-b border-border bg-card px-4 py-3">
+        <div className="flex items-center gap-2">
+          <Sparkles className="h-5 w-5 text-primary" />
+          <span className="text-sm font-bold">StockSense AI Analyst</span>
+        </div>
+        <div className="flex items-center gap-1">
+          <button onClick={clearChat} className="rounded-lg p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground" title="Clear chat">
+            <Trash2 className="h-4 w-4" />
+          </button>
+          <button onClick={() => setIsOpen(false)} className="rounded-lg p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground">
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+      </div>
+
+      {/* Messages */}
+      <div ref={scrollRef} className="flex-1 overflow-y-auto p-4 space-y-4">
+        {messages.length === 0 && (
+          <div className="space-y-4">
+            <div className="rounded-xl bg-muted/50 p-4">
+              <p className="mb-1 text-sm font-semibold">👋 Hello! I'm your AI Stock Analyst</p>
+              <p className="text-xs text-muted-foreground">
+                Ask me about Indian stocks, market trends, or get AI-powered investment insights.
+              </p>
+            </div>
+            <div className="space-y-2">
+              <p className="text-xs font-medium text-muted-foreground">Try asking:</p>
+              <div className="flex flex-wrap gap-1.5">
+                {suggestedPrompts.map((prompt) => (
+                  <button
+                    key={prompt}
+                    onClick={() => sendMessage(prompt)}
+                    className="rounded-lg bg-muted px-2.5 py-1.5 text-xs text-muted-foreground transition-colors hover:bg-primary/10 hover:text-primary"
+                  >
+                    {prompt}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {messages.map((msg, i) => (
+          <div key={i} className={`flex ${msg.role === "user" ? "justify-end" : "justify-start"}`}>
+            <div
+              className={`max-w-[85%] rounded-xl px-3.5 py-2.5 text-sm ${
+                msg.role === "user"
+                  ? "bg-primary text-primary-foreground"
+                  : "bg-muted/70"
+              }`}
+            >
+              {msg.role === "assistant" ? (
+                <div className="prose prose-sm prose-invert max-w-none [&_p]:mb-2 [&_ul]:mb-2 [&_li]:mb-0.5 [&_strong]:text-foreground [&_h1]:text-base [&_h2]:text-sm [&_h3]:text-sm">
+                  <ReactMarkdown>{msg.content}</ReactMarkdown>
+                </div>
+              ) : (
+                msg.content
+              )}
+            </div>
+          </div>
+        ))}
+
+        {isLoading && messages[messages.length - 1]?.role !== "assistant" && (
+          <div className="flex justify-start">
+            <div className="rounded-xl bg-muted/70 px-4 py-3">
+              <div className="flex items-center gap-1.5">
+                <div className="h-2 w-2 animate-pulse rounded-full bg-primary" />
+                <div className="h-2 w-2 animate-pulse rounded-full bg-primary [animation-delay:150ms]" />
+                <div className="h-2 w-2 animate-pulse rounded-full bg-primary [animation-delay:300ms]" />
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Input */}
+      <div className="border-t border-border bg-card p-3">
+        <div className="flex items-end gap-2">
+          <textarea
+            ref={inputRef}
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+            onKeyDown={handleKeyDown}
+            placeholder="Ask about any stock or market trend..."
+            className="flex-1 resize-none rounded-lg border border-input bg-background px-3 py-2 text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ring"
+            rows={1}
+            disabled={isLoading}
+          />
+          <Button
+            size="icon"
+            onClick={handleSend}
+            disabled={!input.trim() || isLoading}
+            className="h-9 w-9 shrink-0"
+          >
+            <Send className="h-4 w-4" />
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default AIChatPanel;
