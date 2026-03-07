@@ -3,6 +3,8 @@ import { ArrowLeft, TrendingUp, TrendingDown, Shield, AlertTriangle, Zap, CheckC
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from "recharts";
 import Navbar from "@/components/Navbar";
 import SentimentBadge from "@/components/SentimentBadge";
+import AIStockInsight from "@/components/AIStockInsight";
+import AIChatPanel from "@/components/AIChatPanel";
 import { allStocks, priceHistory, marketSentiment } from "@/data/mockData";
 
 const riskConfig = {
@@ -103,6 +105,9 @@ const StockDetail = () => {
               </div>
             </div>
 
+            {/* AI Insight */}
+            <AIStockInsight stock={stock} />
+
             {/* Why this stock */}
             <div className="glass-card rounded-xl p-5">
               <h3 className="mb-4 text-sm font-semibold uppercase tracking-wider text-muted-foreground">Why This Stock?</h3>
@@ -183,6 +188,7 @@ const StockDetail = () => {
           </div>
         </div>
       </div>
+      <AIChatPanel />
     </div>
   );
 };
