@@ -4,6 +4,8 @@ import MarketTicker from "@/components/MarketTicker";
 import StockCard from "@/components/StockCard";
 import SectorHeatmap from "@/components/SectorHeatmap";
 import SentimentBadge from "@/components/SentimentBadge";
+import AIMarketSummary from "@/components/AIMarketSummary";
+import AIChatPanel from "@/components/AIChatPanel";
 import { topPicks, marketSentiment, niftyValue, niftyChange, sensexValue, sensexChange } from "@/data/mockData";
 
 const filters = ["All", "IT", "Banking", "Energy", "Telecom", "Infra"];
