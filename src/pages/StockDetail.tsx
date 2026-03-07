@@ -3,6 +3,8 @@ import { ArrowLeft, TrendingUp, TrendingDown, Shield, AlertTriangle, Zap, CheckC
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from "recharts";
 import Navbar from "@/components/Navbar";
 import SentimentBadge from "@/components/SentimentBadge";
+import AIStockInsight from "@/components/AIStockInsight";
+import AIChatPanel from "@/components/AIChatPanel";
 import { allStocks, priceHistory, marketSentiment } from "@/data/mockData";
 
 const riskConfig = {
