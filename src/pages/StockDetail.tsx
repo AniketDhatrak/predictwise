@@ -105,6 +105,9 @@ const StockDetail = () => {
               </div>
             </div>
 
+            {/* AI Insight */}
+            <AIStockInsight stock={stock} />
+
             {/* Why this stock */}
             <div className="glass-card rounded-xl p-5">
               <h3 className="mb-4 text-sm font-semibold uppercase tracking-wider text-muted-foreground">Why This Stock?</h3>
