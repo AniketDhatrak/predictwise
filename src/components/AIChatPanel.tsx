@@ -1,9 +1,9 @@
 import { useState, useRef, useEffect } from "react";
-import { MessageSquare, X, Send, Trash2, Sparkles, ChevronUp } from "lucide-react";
+import { MessageSquare, X, Send, Trash2, Sparkles } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import { useStockChat } from "@/hooks/useStockChat";
 import { Button } from "@/components/ui/button";
-import { ScrollArea } from "@/components/ui/scroll-area";
+
 
 const suggestedPrompts = [
   "Analyze TCS fundamentals",
@@ -17,7 +17,7 @@ const suggestedPrompts = [
 const AIChatPanel = () => {
   const [isOpen, setIsOpen] = useState(false);
   const [input, setInput] = useState("");
-  const { messages, isLoading, sendMessage, clearChat } = useStockChat();
+  const { messages, isLoading, isHistoryLoading, sendMessage, clearChat } = useStockChat();
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
 
@@ -72,7 +72,13 @@ const AIChatPanel = () => {
 
       {/* Messages */}
       <div ref={scrollRef} className="flex-1 overflow-y-auto p-4 space-y-4">
-        {messages.length === 0 && (
+        {isHistoryLoading && messages.length === 0 && (
+          <div className="rounded-xl bg-muted/50 p-4 text-sm text-muted-foreground">
+            Loading your previous chat...
+          </div>
+        )}
+
+        {!isHistoryLoading && messages.length === 0 && (
           <div className="space-y-4">
             <div className="rounded-xl bg-muted/50 p-4">
               <p className="mb-1 text-sm font-semibold">👋 Hello! I'm your AI Stock Analyst</p>
