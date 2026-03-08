@@ -83,8 +83,21 @@ Based on this data, predict the stock's price movement. Return predictions for t
                       additionalProperties: false,
                     },
                   },
+                  historicalPredictions: {
+                    type: "array",
+                    description: "Backtested AI predictions for each of the recent 30 historical dates. Each entry is what the AI would have predicted for that date.",
+                    items: {
+                      type: "object",
+                      properties: {
+                        date: { type: "string" },
+                        price: { type: "number" },
+                      },
+                      required: ["date", "price"],
+                      additionalProperties: false,
+                    },
+                  },
                 },
-                required: ["predictedPrice", "predictedHigh", "predictedLow", "predicted1W", "predicted1M", "predicted3M", "confidence", "signal", "reasoning", "futurePrices"],
+                required: ["predictedPrice", "predictedHigh", "predictedLow", "predicted1W", "predicted1M", "predicted3M", "confidence", "signal", "reasoning", "futurePrices", "historicalPredictions"],
                 additionalProperties: false,
               },
             },

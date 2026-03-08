@@ -297,9 +297,14 @@ const TradingViewChart = ({
           <span className="h-0.5 w-5 rounded bg-primary" /> Actual Price
         </span>
         {prediction && (
-          <span className="flex items-center gap-1.5">
-            <span className="h-0.5 w-5 rounded border-b-2 border-dashed border-bullish" /> AI Predicted
-          </span>
+          <>
+            <span className="flex items-center gap-1.5">
+              <span className="h-0.5 w-5 rounded border-b-2 border-dashed" style={{ borderColor: "hsl(45, 93%, 58%)" }} /> AI Historical
+            </span>
+            <span className="flex items-center gap-1.5">
+              <span className="h-0.5 w-5 rounded border-b-2 border-dashed border-bullish" /> AI Future
+            </span>
+          </>
         )}
         <span className="flex items-center gap-1.5">
           <span className="h-3 w-3 rounded-sm bg-bullish/30" /> Volume
