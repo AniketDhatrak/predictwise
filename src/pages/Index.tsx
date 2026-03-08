@@ -71,7 +71,7 @@ const Index = () => (
     {/* How it works */}
     <section className="border-t border-border/50 bg-muted/30">
       <div className="container py-16">
-        <h2 className="mb-10 text-center text-2xl font-bold">How StockSense AI Works</h2>
+        <h2 className="mb-10 text-center text-2xl font-bold">How PredictWise AI Works</h2>
         <div className="grid gap-6 sm:grid-cols-3">
           {steps.map(({ icon: Icon, title, desc }, i) => (
             <div key={title} className="glass-card rounded-xl p-6 text-center">
