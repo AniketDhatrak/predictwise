@@ -14,7 +14,129 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      model_weights: {
+        Row: {
+          cumulative_error: number
+          id: string
+          last_updated: string
+          model_name: string
+          prediction_count: number
+          symbol: string
+          weight: number
+        }
+        Insert: {
+          cumulative_error?: number
+          id?: string
+          last_updated?: string
+          model_name: string
+          prediction_count?: number
+          symbol?: string
+          weight?: number
+        }
+        Update: {
+          cumulative_error?: number
+          id?: string
+          last_updated?: string
+          model_name?: string
+          prediction_count?: number
+          symbol?: string
+          weight?: number
+        }
+        Relationships: []
+      }
+      prediction_metrics: {
+        Row: {
+          avg_mae: number | null
+          avg_mape: number | null
+          avg_rmse: number | null
+          best_model: string | null
+          calculated_at: string
+          id: string
+          period: string
+          symbol: string
+          total_predictions: number
+          worst_model: string | null
+        }
+        Insert: {
+          avg_mae?: number | null
+          avg_mape?: number | null
+          avg_rmse?: number | null
+          best_model?: string | null
+          calculated_at?: string
+          id?: string
+          period?: string
+          symbol: string
+          total_predictions?: number
+          worst_model?: string | null
+        }
+        Update: {
+          avg_mae?: number | null
+          avg_mape?: number | null
+          avg_rmse?: number | null
+          best_model?: string | null
+          calculated_at?: string
+          id?: string
+          period?: string
+          symbol?: string
+          total_predictions?: number
+          worst_model?: string | null
+        }
+        Relationships: []
+      }
+      predictions: {
+        Row: {
+          actual_price: number | null
+          actual_recorded_at: string | null
+          confidence: number | null
+          created_at: string
+          ensemble_weights: Json
+          horizon_days: number
+          id: string
+          mae: number | null
+          mape: number | null
+          market_regime: string | null
+          model_breakdown: Json
+          predicted_at: string
+          predicted_price: number
+          signal: string | null
+          symbol: string
+        }
+        Insert: {
+          actual_price?: number | null
+          actual_recorded_at?: string | null
+          confidence?: number | null
+          created_at?: string
+          ensemble_weights?: Json
+          horizon_days?: number
+          id?: string
+          mae?: number | null
+          mape?: number | null
+          market_regime?: string | null
+          model_breakdown?: Json
+          predicted_at?: string
+          predicted_price: number
+          signal?: string | null
+          symbol: string
+        }
+        Update: {
+          actual_price?: number | null
+          actual_recorded_at?: string | null
+          confidence?: number | null
+          created_at?: string
+          ensemble_weights?: Json
+          horizon_days?: number
+          id?: string
+          mae?: number | null
+          mape?: number | null
+          market_regime?: string | null
+          model_breakdown?: Json
+          predicted_at?: string
+          predicted_price?: number
+          signal?: string | null
+          symbol?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
