@@ -4,6 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { allStocks, mutualFunds } from "@/data/mockData";
 import { etfs } from "@/data/etfData";
+import { useLiveQuotes } from "@/hooks/useLiveStockData";
 
 export type AssetType = "Stock" | "ETF" | "MF";
 
@@ -13,12 +14,6 @@ export interface AssetSuggestion {
   price: number;
   assetType: AssetType;
 }
-
-const allAssets: AssetSuggestion[] = [
-  ...allStocks.map((s) => ({ symbol: s.symbol, name: s.name, price: s.cmp, assetType: "Stock" as AssetType })),
-  ...etfs.map((e) => ({ symbol: e.symbol, name: e.name, price: e.cmp, assetType: "ETF" as AssetType })),
-  ...mutualFunds.map((f) => ({ symbol: f.name.replace(/\s+/g, "").substring(0, 10).toUpperCase(), name: f.name, price: f.nav, assetType: "MF" as AssetType })),
-];
 
 interface Props {
   onSelect: (asset: AssetSuggestion) => void;
@@ -50,6 +45,18 @@ const AssetSearchDropdown = ({ onSelect, value, onChange }: Props) => {
   const [focusIdx, setFocusIdx] = useState(-1);
   const wrapperRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
+
+  const stockSymbols = useMemo(() => allStocks.map((s) => s.symbol), []);
+  const { data: liveData } = useLiveQuotes(stockSymbols);
+
+  const allAssets: AssetSuggestion[] = useMemo(() => [
+    ...allStocks.map((s) => {
+      const live = liveData?.stocks?.[s.symbol];
+      return { symbol: s.symbol, name: s.name, price: live?.cmp ?? s.cmp, assetType: "Stock" as AssetType };
+    }),
+    ...etfs.map((e) => ({ symbol: e.symbol, name: e.name, price: e.cmp, assetType: "ETF" as AssetType })),
+    ...mutualFunds.map((f) => ({ symbol: f.name.replace(/\s+/g, "").substring(0, 10).toUpperCase(), name: f.name, price: f.nav, assetType: "MF" as AssetType })),
+  ], [liveData]);
 
   const filtered = useMemo(() => {
     if (!value.trim()) return [];
