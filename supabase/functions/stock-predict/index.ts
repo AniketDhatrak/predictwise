@@ -38,7 +38,9 @@ News Sentiment Score: ${sentimentScore}/100
 
 Recent 30-day prices: ${recentPrices || 'Not available'}
 
-Based on this data, predict the stock's price movement. Return predictions for today, 1 week, 1 month, and 3 months. Include predicted high/low for today.`;
+Based on this data, predict the stock's price movement. Return predictions for today, 1 week, 1 month, and 3 months. Include predicted high/low for today.
+
+IMPORTANT: Also generate "historicalPredictions" — for each of the recent 30 price dates provided, estimate what the AI would have predicted the price to be on that date (a backtested prediction). This lets users compare AI accuracy vs actual prices. Use the trend, fundamentals, and technicals to produce realistic backtested values that are close to but not identical to actual prices.`;
 
     const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
       method: "POST",
