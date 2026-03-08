@@ -121,7 +121,7 @@ const PortfolioPage = () => {
           {/* Main */}
           <div className="space-y-4 sm:space-y-6">
             {/* Add holding */}
-            <div className="glass-card rounded-xl p-4 sm:p-5">
+            <div className="glass-card relative z-30 overflow-visible rounded-xl p-4 sm:p-5">
               <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground sm:text-sm">Add Holding</h3>
               <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-end">
                 <AssetSearchDropdown value={searchQuery} onChange={setSearchQuery} onSelect={handleAssetSelect} />
