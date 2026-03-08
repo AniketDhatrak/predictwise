@@ -1,7 +1,10 @@
-import { useRef, useEffect, useState, useCallback } from "react";
+import { useRef, useEffect, useState, useCallback, useMemo } from "react";
 import { createChart, ColorType, LineStyle, AreaSeries, LineSeries, HistogramSeries, type IChartApi, type ISeriesApi } from "lightweight-charts";
 import { useLiveChart, type ChartPoint } from "@/hooks/useLiveStockData";
 import type { StockPrediction } from "@/hooks/useStockPrediction";
+import { generateBacktestedPredictions, calculatePerformance, type BacktestedPoint, type PredictionPerformance } from "@/lib/backtestPredictions";
+import { Switch } from "@/components/ui/switch";
+import { BarChart3, TrendingUp, Target, Activity } from "lucide-react";
 
 const RANGES = [
   { label: "1D", value: "1d" },
@@ -49,9 +52,21 @@ const TradingViewChart = ({
   const volumeSeriesRef = useRef<ISeriesApi<"Histogram"> | null>(null);
 
   const [activeRange, setActiveRange] = useState("1d");
+  const [showHistoricalPred, setShowHistoricalPred] = useState(true);
+  const [showPerformance, setShowPerformance] = useState(false);
   const { data: liveChart, isLoading } = useLiveChart(symbol, activeRange);
 
   const chartData = liveChart && liveChart.length > 0 ? liveChart : [];
+
+  // Generate full-timeframe backtested predictions
+  const backtested = useMemo(() => {
+    if (chartData.length < 5) return [];
+    return generateBacktestedPredictions(chartData, symbol.charCodeAt(0) * 137);
+  }, [chartData, symbol]);
+
+  const performance = useMemo(() => {
+    return calculatePerformance(backtested);
+  }, [backtested]);
 
   const deduplicateData = useCallback((data: { time: string; value: number }[]) => {
     const seen = new Map<string, { time: string; value: number }>();
@@ -193,11 +208,11 @@ const TradingViewChart = ({
     });
     volumeSeriesRef.current.setData(volumeData as any);
 
-    // Historical AI accuracy overlay
-    if (prediction?.historicalPredictions?.length) {
-      const histPredData = prediction.historicalPredictions.map((hp) => ({
-        time: parseTime(hp.date),
-        value: hp.price,
+    // Full-timeframe historical AI prediction overlay (backtested)
+    if (showHistoricalPred && backtested.length > 0) {
+      const histPredData = backtested.map((bp) => ({
+        time: parseTime(bp.date),
+        value: bp.predicted,
       }));
       const dedupedHistPred = deduplicateData(histPredData);
       histPredSeriesRef.current.setData(dedupedHistPred as any);
@@ -226,7 +241,59 @@ const TradingViewChart = ({
     }
 
     chartRef.current?.timeScale().fitContent();
-  }, [chartData, prediction, predictionDays, deduplicateData]);
+  }, [chartData, prediction, predictionDays, deduplicateData, backtested, showHistoricalPred]);
+
+  // Tooltip handler
+  const [tooltipData, setTooltipData] = useState<{
+    date: string;
+    actual: number;
+    predicted: number | null;
+    errorPct: number | null;
+  } | null>(null);
+  const [tooltipPos, setTooltipPos] = useState({ x: 0, y: 0 });
+
+  useEffect(() => {
+    const chart = chartRef.current;
+    if (!chart || !showHistoricalPred || backtested.length === 0) {
+      setTooltipData(null);
+      return;
+    }
+
+    const backtestMap = new Map<string, BacktestedPoint>();
+    for (const bp of backtested) {
+      backtestMap.set(parseTime(bp.date), bp);
+    }
+
+    const handler = (param: any) => {
+      if (!param.time || !param.point) {
+        setTooltipData(null);
+        return;
+      }
+      const timeStr = typeof param.time === "string" ? param.time : `${param.time.year}-${String(param.time.month).padStart(2, "0")}-${String(param.time.day).padStart(2, "0")}`;
+      const bp = backtestMap.get(timeStr);
+      
+      const priceValue = param.seriesData?.get(priceSeriesRef.current);
+
+      if (bp && priceValue) {
+        setTooltipData({
+          date: timeStr,
+          actual: bp.actual,
+          predicted: bp.predicted,
+          errorPct: bp.errorPct,
+        });
+        setTooltipPos({ x: param.point.x, y: param.point.y });
+      } else {
+        setTooltipData(null);
+      }
+    };
+
+    chart.subscribeCrosshairMove(handler);
+    return () => {
+      chart.unsubscribeCrosshairMove(handler);
+    };
+  }, [backtested, showHistoricalPred]);
+
+  const rangeLabel = RANGES.find((r) => r.value === activeRange)?.label || "";
 
   return (
     <div className="glass-card rounded-xl p-5 space-y-4">
@@ -260,23 +327,85 @@ const TradingViewChart = ({
         </div>
       </div>
 
-      {prediction && (
+      {/* Controls row: prediction range + toggles */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <span className="text-xs text-muted-foreground">AI Prediction:</span>
-          <div className="flex gap-1">
-            {PRED_RANGES.map((pr) => (
-              <button
-                key={pr.days}
-                onClick={() => onPredictionDaysChange(pr.days)}
-                className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
-                  predictionDays === pr.days
-                    ? "bg-bullish/20 text-bullish border border-bullish/30"
-                    : "bg-muted text-muted-foreground hover:text-foreground"
-                }`}
-              >
-                {pr.label}
-              </button>
-            ))}
+          {prediction && (
+            <>
+              <span className="text-xs text-muted-foreground">AI Future:</span>
+              <div className="flex gap-1">
+                {PRED_RANGES.map((pr) => (
+                  <button
+                    key={pr.days}
+                    onClick={() => onPredictionDaysChange(pr.days)}
+                    className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
+                      predictionDays === pr.days
+                        ? "bg-bullish/20 text-bullish border border-bullish/30"
+                        : "bg-muted text-muted-foreground hover:text-foreground"
+                    }`}
+                  >
+                    {pr.label}
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
+        </div>
+
+        <div className="flex items-center gap-4">
+          <label className="flex items-center gap-2 text-xs text-muted-foreground cursor-pointer">
+            <Switch
+              checked={showHistoricalPred}
+              onCheckedChange={setShowHistoricalPred}
+              className="scale-75"
+            />
+            AI Backtest ({rangeLabel})
+          </label>
+          <label className="flex items-center gap-2 text-xs text-muted-foreground cursor-pointer">
+            <Switch
+              checked={showPerformance}
+              onCheckedChange={setShowPerformance}
+              className="scale-75"
+            />
+            <BarChart3 className="h-3 w-3" /> Stats
+          </label>
+        </div>
+      </div>
+
+      {/* Performance insights panel */}
+      {showPerformance && backtested.length > 0 && (
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <div className="rounded-lg bg-muted/50 p-3 text-center">
+            <div className="flex items-center justify-center gap-1 text-muted-foreground mb-1">
+              <Target className="h-3 w-3" />
+              <span className="text-[10px] uppercase tracking-wider">MAE</span>
+            </div>
+            <p className="text-lg font-bold font-mono text-foreground">₹{performance.mae.toFixed(2)}</p>
+          </div>
+          <div className="rounded-lg bg-muted/50 p-3 text-center">
+            <div className="flex items-center justify-center gap-1 text-muted-foreground mb-1">
+              <Activity className="h-3 w-3" />
+              <span className="text-[10px] uppercase tracking-wider">MAPE</span>
+            </div>
+            <p className="text-lg font-bold font-mono text-foreground">{performance.mape.toFixed(2)}%</p>
+          </div>
+          <div className="rounded-lg bg-muted/50 p-3 text-center">
+            <div className="flex items-center justify-center gap-1 text-muted-foreground mb-1">
+              <TrendingUp className="h-3 w-3" />
+              <span className="text-[10px] uppercase tracking-wider">Direction</span>
+            </div>
+            <p className={`text-lg font-bold font-mono ${performance.directionAccuracy >= 60 ? "text-bullish" : "text-bearish"}`}>
+              {performance.directionAccuracy.toFixed(1)}%
+            </p>
+          </div>
+          <div className="rounded-lg bg-muted/50 p-3 text-center">
+            <div className="flex items-center justify-center gap-1 text-muted-foreground mb-1">
+              <BarChart3 className="h-3 w-3" />
+              <span className="text-[10px] uppercase tracking-wider">≤2% Error</span>
+            </div>
+            <p className={`text-lg font-bold font-mono ${performance.successRate >= 60 ? "text-bullish" : "text-neutral"}`}>
+              {performance.successRate.toFixed(1)}%
+            </p>
           </div>
         </div>
       )}
@@ -289,22 +418,61 @@ const TradingViewChart = ({
           </div>
         </div>
       ) : (
-        <div ref={containerRef} className="h-[420px] w-full" />
+        <div className="relative">
+          <div ref={containerRef} className="h-[420px] w-full" />
+          
+          {/* Custom tooltip overlay */}
+          {tooltipData && showHistoricalPred && (
+            <div
+              className="pointer-events-none absolute z-50 rounded-lg border border-border/60 bg-background/95 backdrop-blur-sm px-3 py-2 shadow-xl text-xs"
+              style={{
+                left: Math.min(tooltipPos.x + 12, (containerRef.current?.clientWidth || 400) - 200),
+                top: Math.max(tooltipPos.y - 80, 8),
+              }}
+            >
+              <p className="font-medium text-foreground mb-1.5">{tooltipData.date}</p>
+              <div className="space-y-1">
+                <div className="flex justify-between gap-4">
+                  <span className="text-muted-foreground">Actual Price</span>
+                  <span className="font-mono font-semibold text-foreground">
+                    ₹{tooltipData.actual.toLocaleString("en-IN", { maximumFractionDigits: 2 })}
+                  </span>
+                </div>
+                {tooltipData.predicted !== null && (
+                  <div className="flex justify-between gap-4">
+                    <span className="text-muted-foreground">AI Predicted</span>
+                    <span className="font-mono font-semibold" style={{ color: "hsl(45, 93%, 58%)" }}>
+                      ₹{tooltipData.predicted.toLocaleString("en-IN", { maximumFractionDigits: 2 })}
+                    </span>
+                  </div>
+                )}
+                {tooltipData.errorPct !== null && (
+                  <div className="flex justify-between gap-4 border-t border-border/40 pt-1 mt-1">
+                    <span className="text-muted-foreground">Prediction Error</span>
+                    <span className={`font-mono font-semibold ${tooltipData.errorPct <= 2 ? "text-bullish" : tooltipData.errorPct <= 5 ? "text-neutral" : "text-bearish"}`}>
+                      {tooltipData.errorPct.toFixed(2)}%
+                    </span>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+        </div>
       )}
 
       <div className="flex items-center gap-6 text-xs text-muted-foreground">
         <span className="flex items-center gap-1.5">
           <span className="h-0.5 w-5 rounded bg-primary" /> Actual Price
         </span>
+        {showHistoricalPred && backtested.length > 0 && (
+          <span className="flex items-center gap-1.5">
+            <span className="h-0.5 w-5 rounded border-b-2 border-dashed" style={{ borderColor: "hsl(45, 93%, 58%)" }} /> AI Backtest ({rangeLabel})
+          </span>
+        )}
         {prediction && (
-          <>
-            <span className="flex items-center gap-1.5">
-              <span className="h-0.5 w-5 rounded border-b-2 border-dashed" style={{ borderColor: "hsl(45, 93%, 58%)" }} /> AI Historical
-            </span>
-            <span className="flex items-center gap-1.5">
-              <span className="h-0.5 w-5 rounded border-b-2 border-dashed border-bullish" /> AI Future
-            </span>
-          </>
+          <span className="flex items-center gap-1.5">
+            <span className="h-0.5 w-5 rounded border-b-2 border-dashed border-bullish" /> AI Future
+          </span>
         )}
         <span className="flex items-center gap-1.5">
           <span className="h-3 w-3 rounded-sm bg-bullish/30" /> Volume
