@@ -155,9 +155,9 @@ const StockDetail = () => {
         </div>
 
         {/* Header */}
-        <div className="mb-8 flex flex-wrap items-start justify-between gap-4">
+        <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-start sm:justify-between">
           <div>
-            <h1 className="text-3xl font-extrabold">{stock.symbol}</h1>
+            <h1 className="text-2xl font-extrabold sm:text-3xl">{stock.symbol}</h1>
             <p className="text-muted-foreground">
               {stock.name}
               {stock.sector !== "Unknown" && ` · ${stock.sector}`}
