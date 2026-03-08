@@ -103,7 +103,7 @@ const MutualFundDetail = () => {
   }, []);
 
   useEffect(() => {
-    if (!containerRef.current) return;
+    if (!containerRef.current || isChartLoading) return;
     const isDark = document.documentElement.classList.contains("dark");
 
     const c = createChart(containerRef.current, {
@@ -126,7 +126,7 @@ const MutualFundDetail = () => {
     const ro = new ResizeObserver((entries) => { for (const e of entries) c.applyOptions({ width: e.contentRect.width, height: e.contentRect.height }); });
     ro.observe(containerRef.current);
     return () => { ro.disconnect(); c.remove(); chartRef.current = null; };
-  }, [activeRange]);
+  }, [activeRange, isChartLoading]);
 
   useEffect(() => {
     if (!priceSeriesRef.current || !predSeriesRef.current || !histPredSeriesRef.current) return;
