@@ -17,7 +17,7 @@ const AIPerformanceDashboard = () => {
       <div className="container py-8 space-y-8">
         {/* Header */}
         <div>
-          <h1 className="text-3xl font-extrabold flex items-center gap-3">
+          <h1 className="text-2xl font-extrabold flex items-center gap-3 sm:text-3xl">
             <Brain className="h-8 w-8 text-primary" />
             AI Performance Dashboard
           </h1>
