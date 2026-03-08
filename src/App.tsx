@@ -26,6 +26,7 @@ const App = () => (
           <Route path="/stocks" element={<AllStocks />} />
           <Route path="/mutual-funds" element={<MutualFunds />} />
           <Route path="/stock/:id" element={<StockDetail />} />
+          <Route path="/ai-performance" element={<AIPerformance />} />
           <Route path="/screener" element={<Screener />} />
           <Route path="*" element={<NotFound />} />
         </Routes>

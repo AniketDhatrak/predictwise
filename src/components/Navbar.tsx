@@ -7,8 +7,8 @@ const navItems = [
   { path: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { path: "/stocks", label: "Stocks", icon: BarChart3 },
   { path: "/mutual-funds", label: "Funds", icon: Landmark },
+  { path: "/ai-performance", label: "AI Stats", icon: Brain },
   { path: "/screener", label: "Screener", icon: ListFilter },
-];
 
 const Navbar = () => {
   const location = useLocation();
