@@ -86,7 +86,7 @@ const Dashboard = () => {
           </div>
         </div>
 
-        <div className="grid gap-8 lg:grid-cols-[1fr_320px]" />
+        <div className="grid gap-8 lg:grid-cols-[1fr_320px]">
           <div>
             <div className="mb-6 flex flex-wrap items-center gap-2">
               <h2 className="mr-4 text-xl font-bold">AI Recommended Stocks</h2>
