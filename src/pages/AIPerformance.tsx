@@ -17,7 +17,7 @@ const AIPerformanceDashboard = () => {
       <div className="container py-8 space-y-8">
         {/* Header */}
         <div>
-          <h1 className="text-3xl font-extrabold flex items-center gap-3">
+          <h1 className="text-2xl font-extrabold flex items-center gap-3 sm:text-3xl sm:text-3xl sm:text-3xl">
             <Brain className="h-8 w-8 text-primary" />
             AI Performance Dashboard
           </h1>
@@ -58,7 +58,7 @@ function DashboardContent({ data }: { data: DashboardData }) {
             <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">AI vs Market</h2>
             <span className="ml-auto text-[10px] text-muted-foreground">Latest evaluated prediction</span>
           </div>
-          <div className="grid grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3 sm:gap-6">
             <div className="text-center">
               <p className="text-xs text-muted-foreground mb-1">AI Predicted</p>
               <p className="text-2xl font-bold font-mono">₹{data.aiVsMarket.predicted.toLocaleString("en-IN", { maximumFractionDigits: 2 })}</p>
@@ -87,7 +87,7 @@ function DashboardContent({ data }: { data: DashboardData }) {
         <StatCard icon={Activity} label="Avg Error" value={`${data.avgError.toFixed(2)}%`} color="text-neutral" />
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-[1fr_380px]">
+      <div className="grid gap-6 lg:grid-cols-[1fr_340px]">
         {/* Daily Prediction Results */}
         <div className="glass-card rounded-xl p-5 space-y-4">
           <h3 className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-muted-foreground">

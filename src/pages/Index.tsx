@@ -21,7 +21,7 @@ const Index = () => (
     <section className="container py-20 text-center">
       <div className="mx-auto max-w-3xl">
         <SentimentBadge sentiment={marketSentiment} size="lg" />
-        <h1 className="mt-6 text-4xl font-extrabold leading-tight tracking-tight sm:text-5xl lg:text-6xl">
+        <h1 className="mt-6 text-3xl font-extrabold leading-tight tracking-tight sm:text-4xl md:text-5xl lg:text-6xl">
           AI-Powered <span className="gradient-text">Indian Stock</span> Intelligence
         </h1>
         <p className="mt-4 text-lg text-muted-foreground">
@@ -71,7 +71,7 @@ const Index = () => (
     {/* How it works */}
     <section className="border-t border-border/50 bg-muted/30">
       <div className="container py-16">
-        <h2 className="mb-10 text-center text-2xl font-bold">How StockSense AI Works</h2>
+        <h2 className="mb-10 text-center text-2xl font-bold">How PredictWise AI Works</h2>
         <div className="grid gap-6 sm:grid-cols-3">
           {steps.map(({ icon: Icon, title, desc }, i) => (
             <div key={title} className="glass-card rounded-xl p-6 text-center">
@@ -90,7 +90,7 @@ const Index = () => (
     {/* Footer */}
     <footer className="border-t border-border/50 py-8 text-center text-xs text-muted-foreground">
       <div className="container">
-        StockSense AI — For educational purposes only. Not financial advice. Data is simulated.
+        PredictWise AI — For educational purposes only. Not financial advice. Data is simulated.
       </div>
     </footer>
   </div>

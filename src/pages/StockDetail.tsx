@@ -155,16 +155,16 @@ const StockDetail = () => {
         </div>
 
         {/* Header */}
-        <div className="mb-8 flex flex-wrap items-start justify-between gap-4">
+        <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-start sm:justify-between">
           <div>
-            <h1 className="text-3xl font-extrabold">{stock.symbol}</h1>
+            <h1 className="text-2xl font-extrabold sm:text-3xl">{stock.symbol}</h1>
             <p className="text-muted-foreground">
               {stock.name}
               {stock.sector !== "Unknown" && ` · ${stock.sector}`}
             </p>
           </div>
-          <div className="text-right">
-            <p className="text-3xl font-bold font-mono">₹{displayCmp.toLocaleString("en-IN", { maximumFractionDigits: 2 })}</p>
+          <div className="sm:text-right">
+            <p className="text-2xl font-bold font-mono sm:text-3xl">₹{displayCmp.toLocaleString("en-IN", { maximumFractionDigits: 2 })}</p>
             <p className={`flex items-center justify-end gap-1 text-sm font-semibold ${isPositive ? "text-bullish" : "text-bearish"}`}>
               {isPositive ? <TrendingUp className="h-4 w-4" /> : <TrendingDown className="h-4 w-4" />}
               {isPositive ? "+" : ""}{displayChange.toFixed(2)} ({isPositive ? "+" : ""}{displayChangePct.toFixed(2)}%)
