@@ -334,24 +334,35 @@ Also provide an overall market summary paragraph.`;
 
     // ─── INVESTMENT SUGGESTION ───
     else if (action === "invest_suggest") {
-      const { budget, riskPreference } = body;
-      systemPrompt = "You are an expert Indian stock market investment advisor. Given a user's budget, existing portfolio, risk preference, and current market data, suggest the best stocks to invest in right now. Provide specific share quantities and allocation amounts. Consider diversification with existing holdings.";
+      const { budget, riskPreference, investmentMode } = body;
+      const modeLabel = investmentMode === "monthly" ? "Monthly SIP" : investmentMode === "hybrid" ? "Hybrid (Lump Sum + SIP)" : "One-time Lump Sum";
+      
+      systemPrompt = `You are an expert Indian stock market investment advisor. Given a user's budget, existing portfolio holdings, risk preference, investment mode (${modeLabel}), and current market data, suggest the best stocks to invest in. Provide specific share quantities and allocation amounts. Carefully analyze existing holdings to avoid over-concentration and suggest complementary investments. For Monthly SIP mode, suggest monthly allocation amounts. For Hybrid mode, split the budget between a lump sum portion and monthly SIP portion.`;
+      
+      const holdingsInfo = (portfolio || []).length > 0
+        ? `Their existing portfolio (ANALYZE THESE for overlap, concentration risk, and complementary picks):
+${(portfolio || []).map((h: any) => `${h.symbol}: ${h.quantity} shares @ ₹${h.avgPrice} (Current: ₹${h.currentPrice || h.avgPrice})`).join('\n')}`
+        : 'Empty portfolio (no existing holdings)';
+
       userPrompt = `A user wants to invest ₹${budget || 0} in the Indian stock market.
 
+Investment Mode: ${modeLabel}
+${investmentMode === "monthly" ? "This is a MONTHLY recurring investment (SIP). Suggest stocks suitable for systematic investment plans with monthly allocation amounts." : ""}
+${investmentMode === "hybrid" ? "Split the budget: suggest ~60% as one-time lump sum investment and ~40% as monthly SIP. Clearly indicate which suggestions are lump sum vs monthly." : ""}
 Risk Preference: ${riskPreference || "Moderate"}
 
-Their existing portfolio:
-${(portfolio || []).map((h: any) => `${h.symbol}: ${h.quantity} shares @ ₹${h.avgPrice} (Current: ₹${h.currentPrice || h.avgPrice})`).join('\n') || 'Empty portfolio'}
+${holdingsInfo}
 
 Available stocks to choose from:
 ${stocksSummary}
 
 Suggest 3-8 stocks to invest in with the given budget. Consider:
-- Diversification with existing holdings (avoid over-concentration)
-- Current market momentum and technical signals
+- Diversification with existing holdings (avoid over-concentration, analyze overlap)
+- ${investmentMode === "monthly" ? "Stocks suitable for SIP with good long-term CAGR potential" : "Current market momentum and technical signals"}
 - Fundamental strength
 - Risk-adjusted returns
 - Exact allocation amounts that sum to the budget
+${(portfolio || []).length > 0 ? "- Provide a brief analysis of how the existing portfolio is positioned and what gaps the new suggestions fill" : ""}
 
 Provide specific buy quantities and reasoning for each pick.`;
 
@@ -383,10 +394,12 @@ Provide specific buy quantities and reasoning for each pick.`;
               },
             },
             strategy: { type: "string", description: "Overall investment strategy summary" },
+            holdingsAnalysis: { type: "string", description: "Brief analysis of existing holdings and how new suggestions complement them. Empty string if no holdings." },
+            investmentMode: { type: "string", description: "The investment mode: one-time, monthly, or hybrid" },
             totalAllocated: { type: "number" },
             riskProfile: { type: "string" },
           },
-          required: ["suggestions", "strategy", "totalAllocated", "riskProfile"],
+          required: ["suggestions", "strategy", "holdingsAnalysis", "investmentMode", "totalAllocated", "riskProfile"],
           additionalProperties: false,
         },
       };

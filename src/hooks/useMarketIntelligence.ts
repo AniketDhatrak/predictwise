@@ -123,6 +123,7 @@ export function usePortfolioOptimizer(portfolio: { symbol: string; quantity: num
 export function useInvestmentSuggestion(
   budget: number,
   riskPreference: string,
+  investmentMode: string,
   portfolio: { symbol: string; quantity: number; avgPrice: number; currentPrice?: number }[],
   enabled: boolean,
 ) {
@@ -130,10 +131,11 @@ export function useInvestmentSuggestion(
   const { data: liveData } = useLiveQuotes(symbols);
 
   return useQuery({
-    queryKey: ["invest-suggest", budget, riskPreference, portfolio.length, !!liveData],
+    queryKey: ["invest-suggest", budget, riskPreference, investmentMode, portfolio.length, !!liveData],
     queryFn: () => fetchIntelligence("invest_suggest", {
       budget,
       riskPreference,
+      investmentMode,
       portfolio,
       stocks: buildStocksPayload(liveData),
       marketData: buildMarketData(liveData),
