@@ -210,13 +210,21 @@ Analyze: market breadth, sector divergence, volatility patterns, valuation level
 
     // ─── PORTFOLIO OPTIMIZER ───
     else if (action === "optimize_portfolio") {
-      systemPrompt = "You are a portfolio optimization AI for Indian investors. Apply Modern Portfolio Theory, risk-adjusted return optimization, and sector diversification analysis. Provide actionable rebalancing recommendations.";
-      userPrompt = `Optimize this Indian stock portfolio:
+      systemPrompt = "You are a portfolio optimization AI for Indian investors. Analyze multi-asset portfolios containing Stocks, ETFs, and Mutual Funds. Apply Modern Portfolio Theory, risk-adjusted return optimization, asset allocation analysis, sector diversification, and volatility estimation. Suggest rebalancing across asset classes (Stocks vs ETFs vs Mutual Funds) for optimal risk-adjusted returns.";
+      userPrompt = `Optimize this Indian multi-asset portfolio:
 
 Holdings:
-${(portfolio || []).map((h: any) => `${h.symbol}: ${h.quantity} shares @ ₹${h.avgPrice} (Current: ₹${h.currentPrice || h.avgPrice})`).join('\n')}
+${(portfolio || []).map((h: any) => `${h.symbol} (${h.assetType || 'Stock'}): ${h.quantity} ${h.assetType === 'MF' ? 'units' : 'shares'} @ ₹${h.avgPrice} (Current: ₹${h.currentPrice || h.avgPrice}) — ${h.name || h.symbol}`).join('\n')}
 
-Analyze: diversification score, risk exposure, sector concentration, volatility. Recommend improvements using MPT principles.`;
+Analyze:
+- Portfolio diversification score (across asset classes AND sectors)
+- Asset allocation breakdown (Stocks vs ETFs vs Mutual Funds) and whether it's balanced
+- Sector concentration risk
+- Overall portfolio volatility and risk level
+- Sharpe ratio estimation
+- Whether the portfolio needs more ETFs/MFs for stability or more stocks for growth
+
+Recommend improvements: suggest adding ETFs for diversification, mutual funds for stability, reducing over-concentrated positions, and rebalancing across asset classes. Use MPT principles.`;
 
       toolDef = {
         name: "portfolio_optimization",
