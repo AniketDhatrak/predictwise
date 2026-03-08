@@ -29,6 +29,8 @@ export interface StockPrediction {
   modelBreakdown?: Record<string, ModelPrediction>;
   ensembleWeights?: Record<string, number>;
   marketRegime?: string;
+  keyFactors?: string[];
+  riskFactors?: string[];
 }
 
 export interface PredictionMetrics {
