@@ -104,7 +104,12 @@ async function fetchQuotes(symbols: string[]): Promise<any[]> {
 
 async function fetchChart(yahooSymbol: string, range = "3mo"): Promise<any[]> {
   const { crumb, cookies } = await getCrumbAndCookies();
-  const url = `https://query2.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(yahooSymbol)}?range=${range}&interval=1d&crumb=${encodeURIComponent(crumb)}`;
+  // Choose appropriate interval based on range
+  let interval = "1d";
+  if (range === "1d") interval = "5m";
+  else if (range === "5y" || range === "max") interval = "1wk";
+
+  const url = `https://query2.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(yahooSymbol)}?range=${range}&interval=${interval}&crumb=${encodeURIComponent(crumb)}`;
 
   const resp = await fetch(url, {
     headers: {
@@ -127,10 +132,16 @@ async function fetchChart(yahooSymbol: string, range = "3mo"): Promise<any[]> {
   const closes = result.indicators?.quote?.[0]?.close || [];
 
   return timestamps
-    .map((ts: number, i: number) => ({
-      date: new Date(ts * 1000).toISOString().slice(0, 10),
-      price: closes[i] != null ? Math.round(closes[i] * 100) / 100 : null,
-    }))
+    .map((ts: number, i: number) => {
+      const d = new Date(ts * 1000);
+      const dateStr = interval === "5m"
+        ? d.toISOString().slice(0, 16) // include time for intraday
+        : d.toISOString().slice(0, 10);
+      return {
+        date: dateStr,
+        price: closes[i] != null ? Math.round(closes[i] * 100) / 100 : null,
+      };
+    })
     .filter((p: any) => p.price !== null);
 }
 
