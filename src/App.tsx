@@ -9,6 +9,7 @@ import StockDetail from "./pages/StockDetail";
 import Screener from "./pages/Screener";
 import AllStocks from "./pages/AllStocks";
 import MutualFunds from "./pages/MutualFunds";
+import MutualFundDetail from "./pages/MutualFundDetail";
 import AIPerformance from "./pages/AIPerformance";
 import AIIntelligence from "./pages/AIIntelligence";
 import PortfolioPage from "./pages/PortfolioPage";
