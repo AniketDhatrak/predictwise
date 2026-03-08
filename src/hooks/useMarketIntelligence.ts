@@ -119,3 +119,27 @@ export function usePortfolioOptimizer(portfolio: { symbol: string; quantity: num
     enabled: portfolio.length > 0,
   });
 }
+
+export function useInvestmentSuggestion(
+  budget: number,
+  riskPreference: string,
+  portfolio: { symbol: string; quantity: number; avgPrice: number; currentPrice?: number }[],
+  enabled: boolean,
+) {
+  const symbols = allStocks.map((s) => s.symbol);
+  const { data: liveData } = useLiveQuotes(symbols);
+
+  return useQuery({
+    queryKey: ["invest-suggest", budget, riskPreference, portfolio.length, !!liveData],
+    queryFn: () => fetchIntelligence("invest_suggest", {
+      budget,
+      riskPreference,
+      portfolio,
+      stocks: buildStocksPayload(liveData),
+      marketData: buildMarketData(liveData),
+    }),
+    staleTime: 5 * 60_000,
+    retry: 1,
+    enabled,
+  });
+}

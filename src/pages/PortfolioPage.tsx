@@ -1,5 +1,6 @@
 import { useState, useMemo } from "react";
 import { Plus, Trash2, Loader2, PieChart, Shield, TrendingUp, AlertTriangle, ArrowUpRight, ArrowDownRight } from "lucide-react";
+import InvestmentAdvisor from "@/components/InvestmentAdvisor";
 import Navbar from "@/components/Navbar";
 import AIChatPanel from "@/components/AIChatPanel";
 import { usePortfolioOptimizer } from "@/hooks/useMarketIntelligence";
@@ -254,6 +255,9 @@ const PortfolioPage = () => {
                 )}
               </>
             )}
+
+            {/* Investment Advisor */}
+            <InvestmentAdvisor portfolio={portfolioForAI} />
           </div>
         </div>
       </div>
