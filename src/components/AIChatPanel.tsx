@@ -17,7 +17,7 @@ const suggestedPrompts = [
 const AIChatPanel = () => {
   const [isOpen, setIsOpen] = useState(false);
   const [input, setInput] = useState("");
-  const { messages, isLoading, sendMessage, clearChat } = useStockChat();
+  const { messages, isLoading, isHistoryLoading, sendMessage, clearChat } = useStockChat();
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
 
