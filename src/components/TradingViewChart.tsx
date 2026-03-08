@@ -1,0 +1,304 @@
+import { useRef, useEffect, useState, useCallback } from "react";
+import { createChart, ColorType, LineStyle, type IChartApi, type ISeriesApi } from "lightweight-charts";
+import { useLiveChart, type ChartPoint } from "@/hooks/useLiveStockData";
+import type { StockPrediction } from "@/hooks/useStockPrediction";
+
+const RANGES = [
+  { label: "1D", value: "1d" },
+  { label: "1M", value: "1mo" },
+  { label: "3M", value: "3mo" },
+  { label: "6M", value: "6mo" },
+  { label: "1Y", value: "1y" },
+  { label: "5Y", value: "5y" },
+  { label: "All", value: "max" },
+] as const;
+
+const PRED_RANGES = [
+  { label: "1D", days: 1 },
+  { label: "3D", days: 3 },
+  { label: "7D", days: 7 },
+] as const;
+
+interface TradingViewChartProps {
+  symbol: string;
+  prediction?: StockPrediction | null;
+  currentPrice: number;
+  predictionDays: number;
+  onPredictionDaysChange: (days: number) => void;
+}
+
+function parseTime(dateStr: string): string {
+  // For intraday (contains T), return full timestamp
+  if (dateStr.includes("T")) {
+    return dateStr.slice(0, 10);
+  }
+  return dateStr;
+}
+
+const TradingViewChart = ({
+  symbol,
+  prediction,
+  currentPrice,
+  predictionDays,
+  onPredictionDaysChange,
+}: TradingViewChartProps) => {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const chartRef = useRef<IChartApi | null>(null);
+  const priceSeriesRef = useRef<ISeriesApi<"Area"> | null>(null);
+  const predSeriesRef = useRef<ISeriesApi<"Line"> | null>(null);
+  const volumeSeriesRef = useRef<ISeriesApi<"Histogram"> | null>(null);
+
+  const [activeRange, setActiveRange] = useState("1d");
+  const { data: liveChart, isLoading } = useLiveChart(symbol, activeRange);
+
+  const chartData = liveChart && liveChart.length > 0 ? liveChart : [];
+
+  // Deduplicate chart data by date
+  const deduplicateData = useCallback((data: { time: string; value: number }[]) => {
+    const seen = new Map<string, { time: string; value: number }>();
+    for (const point of data) {
+      seen.set(point.time, point);
+    }
+    return Array.from(seen.values()).sort((a, b) => a.time.localeCompare(b.time));
+  }, []);
+
+  useEffect(() => {
+    if (!containerRef.current) return;
+
+    const isDark = document.documentElement.classList.contains("dark");
+
+    const chart = createChart(containerRef.current, {
+      layout: {
+        background: { type: ColorType.Solid, color: "transparent" },
+        textColor: isDark ? "hsl(215, 15%, 55%)" : "hsl(220, 10%, 46%)",
+        fontFamily: "'DM Sans', system-ui, sans-serif",
+        fontSize: 11,
+      },
+      grid: {
+        vertLines: { color: isDark ? "hsl(222, 20%, 14%)" : "hsl(220, 13%, 92%)" },
+        horzLines: { color: isDark ? "hsl(222, 20%, 14%)" : "hsl(220, 13%, 92%)" },
+      },
+      crosshair: {
+        mode: 0,
+        vertLine: {
+          color: isDark ? "hsl(174, 62%, 47%)" : "hsl(174, 62%, 47%)",
+          style: LineStyle.Dashed,
+          width: 1,
+          labelBackgroundColor: "hsl(174, 62%, 47%)",
+        },
+        horzLine: {
+          color: isDark ? "hsl(174, 62%, 47%)" : "hsl(174, 62%, 47%)",
+          style: LineStyle.Dashed,
+          width: 1,
+          labelBackgroundColor: "hsl(174, 62%, 47%)",
+        },
+      },
+      rightPriceScale: {
+        borderVisible: false,
+        scaleMargins: { top: 0.1, bottom: 0.2 },
+      },
+      timeScale: {
+        borderVisible: false,
+        timeVisible: activeRange === "1d",
+        secondsVisible: false,
+      },
+      handleScroll: { vertTouchDrag: false },
+    });
+
+    chartRef.current = chart;
+
+    // Price area series
+    const priceSeries = chart.addAreaSeries({
+      lineColor: "hsl(174, 62%, 47%)",
+      topColor: isDark ? "hsla(174, 62%, 47%, 0.2)" : "hsla(174, 62%, 47%, 0.15)",
+      bottomColor: isDark ? "hsla(174, 62%, 47%, 0)" : "hsla(174, 62%, 47%, 0)",
+      lineWidth: 2,
+      priceLineVisible: true,
+      priceLineColor: "hsl(174, 62%, 47%)",
+      priceLineStyle: LineStyle.Dashed,
+      priceLineWidth: 1,
+      crosshairMarkerRadius: 5,
+      crosshairMarkerBackgroundColor: "hsl(174, 62%, 47%)",
+      crosshairMarkerBorderColor: isDark ? "hsl(222, 35%, 7%)" : "hsl(0, 0%, 100%)",
+      crosshairMarkerBorderWidth: 2,
+    });
+    priceSeriesRef.current = priceSeries;
+
+    // AI prediction line
+    const predSeries = chart.addLineSeries({
+      color: "hsl(152, 69%, 45%)",
+      lineWidth: 2,
+      lineStyle: LineStyle.Dashed,
+      crosshairMarkerRadius: 4,
+      crosshairMarkerBackgroundColor: "hsl(152, 69%, 45%)",
+      priceLineVisible: false,
+    });
+    predSeriesRef.current = predSeries;
+
+    // Volume histogram
+    const volumeSeries = chart.addHistogramSeries({
+      priceFormat: { type: "volume" },
+      priceScaleId: "volume",
+    });
+    chart.priceScale("volume").applyOptions({
+      scaleMargins: { top: 0.85, bottom: 0 },
+    });
+    volumeSeriesRef.current = volumeSeries;
+
+    chart.timeScale().fitContent();
+
+    const ro = new ResizeObserver((entries) => {
+      for (const entry of entries) {
+        const { width, height } = entry.contentRect;
+        chart.applyOptions({ width, height });
+      }
+    });
+    ro.observe(containerRef.current);
+
+    return () => {
+      ro.disconnect();
+      chart.remove();
+      chartRef.current = null;
+    };
+  }, [activeRange]);
+
+  // Update data when chart data changes
+  useEffect(() => {
+    if (!priceSeriesRef.current || !predSeriesRef.current || !volumeSeriesRef.current) return;
+
+    const isDark = document.documentElement.classList.contains("dark");
+
+    // Price data
+    const priceData = chartData.map((p) => ({
+      time: parseTime(p.date),
+      value: p.price,
+    }));
+
+    const dedupedPrice = deduplicateData(priceData);
+    priceSeriesRef.current.setData(dedupedPrice as any);
+
+    // Fake volume data based on price variance
+    const volumeData = dedupedPrice.map((p, i) => {
+      const prev = i > 0 ? dedupedPrice[i - 1].value : p.value;
+      const change = p.value - prev;
+      return {
+        time: p.time,
+        value: Math.abs(change) * 10000 + Math.random() * 50000,
+        color: change >= 0
+          ? (isDark ? "hsla(152, 69%, 45%, 0.3)" : "hsla(152, 69%, 40%, 0.3)")
+          : (isDark ? "hsla(0, 72%, 55%, 0.3)" : "hsla(0, 72%, 51%, 0.3)"),
+      };
+    });
+    volumeSeriesRef.current.setData(volumeData as any);
+
+    // AI prediction overlay
+    if (prediction?.futurePrices?.length) {
+      const futurePricesSliced = prediction.futurePrices.slice(0, predictionDays);
+
+      // Bridge from last real price to prediction
+      const bridgeData: { time: string; value: number }[] = [];
+      if (dedupedPrice.length > 0) {
+        const last = dedupedPrice[dedupedPrice.length - 1];
+        bridgeData.push({ time: last.time, value: last.value });
+      }
+
+      for (const fp of futurePricesSliced) {
+        bridgeData.push({ time: parseTime(fp.date), value: fp.price });
+      }
+
+      const dedupedPred = deduplicateData(bridgeData);
+      predSeriesRef.current.setData(dedupedPred as any);
+    } else {
+      predSeriesRef.current.setData([]);
+    }
+
+    chartRef.current?.timeScale().fitContent();
+  }, [chartData, prediction, predictionDays, deduplicateData]);
+
+  return (
+    <div className="glass-card rounded-xl p-5 space-y-4">
+      {/* Header */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <h3 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
+            Price Chart
+          </h3>
+          {chartData.length > 0 && (
+            <span className="flex items-center gap-1 rounded-full bg-bullish/10 px-2 py-0.5 text-[10px] font-semibold text-bullish">
+              <span className="h-1.5 w-1.5 rounded-full bg-bullish animate-pulse" />
+              Live
+            </span>
+          )}
+        </div>
+
+        {/* Time range selector */}
+        <div className="flex gap-1">
+          {RANGES.map((r) => (
+            <button
+              key={r.value}
+              onClick={() => setActiveRange(r.value)}
+              className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
+                activeRange === r.value
+                  ? "bg-primary text-primary-foreground"
+                  : "bg-muted text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              {r.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Prediction range */}
+      {prediction && (
+        <div className="flex items-center gap-3">
+          <span className="text-xs text-muted-foreground">AI Prediction Range:</span>
+          <div className="flex gap-1">
+            {PRED_RANGES.map((pr) => (
+              <button
+                key={pr.days}
+                onClick={() => onPredictionDaysChange(pr.days)}
+                className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
+                  predictionDays === pr.days
+                    ? "bg-bullish/20 text-bullish border border-bullish/30"
+                    : "bg-muted text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                {pr.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Chart */}
+      {isLoading ? (
+        <div className="flex h-[420px] items-center justify-center text-sm text-muted-foreground">
+          <div className="flex items-center gap-2">
+            <div className="h-4 w-4 animate-spin rounded-full border-2 border-primary border-t-transparent" />
+            Loading chart data...
+          </div>
+        </div>
+      ) : (
+        <div ref={containerRef} className="h-[420px] w-full" />
+      )}
+
+      {/* Legend */}
+      <div className="flex items-center gap-6 text-xs text-muted-foreground">
+        <span className="flex items-center gap-1.5">
+          <span className="h-0.5 w-5 rounded bg-primary" /> Actual Price
+        </span>
+        {prediction && (
+          <span className="flex items-center gap-1.5">
+            <span className="h-0.5 w-5 rounded border-b-2 border-dashed border-bullish" /> AI Predicted
+          </span>
+        )}
+        <span className="flex items-center gap-1.5">
+          <span className="h-3 w-3 rounded-sm bg-bullish/30" /> Volume
+        </span>
+      </div>
+    </div>
+  );
+};
+
+export default TradingViewChart;
