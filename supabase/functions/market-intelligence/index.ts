@@ -324,6 +324,66 @@ Also provide an overall market summary paragraph.`;
       };
     }
 
+    // ─── INVESTMENT SUGGESTION ───
+    else if (action === "invest_suggest") {
+      const { budget, riskPreference } = body;
+      systemPrompt = "You are an expert Indian stock market investment advisor. Given a user's budget, existing portfolio, risk preference, and current market data, suggest the best stocks to invest in right now. Provide specific share quantities and allocation amounts. Consider diversification with existing holdings.";
+      userPrompt = `A user wants to invest ₹${budget || 0} in the Indian stock market.
+
+Risk Preference: ${riskPreference || "Moderate"}
+
+Their existing portfolio:
+${(portfolio || []).map((h: any) => `${h.symbol}: ${h.quantity} shares @ ₹${h.avgPrice} (Current: ₹${h.currentPrice || h.avgPrice})`).join('\n') || 'Empty portfolio'}
+
+Available stocks to choose from:
+${stocksSummary}
+
+Suggest 3-8 stocks to invest in with the given budget. Consider:
+- Diversification with existing holdings (avoid over-concentration)
+- Current market momentum and technical signals
+- Fundamental strength
+- Risk-adjusted returns
+- Exact allocation amounts that sum to the budget
+
+Provide specific buy quantities and reasoning for each pick.`;
+
+      toolDef = {
+        name: "investment_suggestions",
+        description: "Return investment allocation suggestions",
+        parameters: {
+          type: "object",
+          properties: {
+            suggestions: {
+              type: "array",
+              items: {
+                type: "object",
+                properties: {
+                  symbol: { type: "string" },
+                  name: { type: "string" },
+                  currentPrice: { type: "number" },
+                  suggestedShares: { type: "number" },
+                  allocationAmount: { type: "number", description: "Amount in INR to allocate" },
+                  allocationPercent: { type: "number" },
+                  expectedReturn: { type: "string", description: "Expected return range e.g. 12-18%" },
+                  timeHorizon: { type: "string" },
+                  riskLevel: { type: "string", enum: ["Low", "Medium", "High"] },
+                  reasoning: { type: "string" },
+                  keyStrengths: { type: "array", items: { type: "string" } },
+                },
+                required: ["symbol", "name", "currentPrice", "suggestedShares", "allocationAmount", "allocationPercent", "expectedReturn", "timeHorizon", "riskLevel", "reasoning", "keyStrengths"],
+                additionalProperties: false,
+              },
+            },
+            strategy: { type: "string", description: "Overall investment strategy summary" },
+            totalAllocated: { type: "number" },
+            riskProfile: { type: "string" },
+          },
+          required: ["suggestions", "strategy", "totalAllocated", "riskProfile"],
+          additionalProperties: false,
+        },
+      };
+    }
+
     else {
       throw new Error(`Unknown action: ${action}`);
     }
