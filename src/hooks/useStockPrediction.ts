@@ -16,6 +16,7 @@ export interface StockPrediction {
   signal: "Strong Buy" | "Buy" | "Hold" | "Sell" | "Strong Sell";
   reasoning: string;
   futurePrices: { date: string; price: number }[];
+  historicalPredictions: { date: string; price: number }[];
 }
 
 async function fetchPrediction(

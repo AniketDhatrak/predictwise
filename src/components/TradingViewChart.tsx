@@ -45,6 +45,7 @@ const TradingViewChart = ({
   const chartRef = useRef<IChartApi | null>(null);
   const priceSeriesRef = useRef<ISeriesApi<"Area"> | null>(null);
   const predSeriesRef = useRef<ISeriesApi<"Line"> | null>(null);
+  const histPredSeriesRef = useRef<ISeriesApi<"Line"> | null>(null);
   const volumeSeriesRef = useRef<ISeriesApi<"Histogram"> | null>(null);
 
   const [activeRange, setActiveRange] = useState("1d");
@@ -119,6 +120,16 @@ const TradingViewChart = ({
     });
     priceSeriesRef.current = priceSeries;
 
+    const histPredSeries = chart.addSeries(LineSeries, {
+      color: "hsl(45, 93%, 58%)",
+      lineWidth: 2,
+      lineStyle: LineStyle.Dashed,
+      crosshairMarkerRadius: 3,
+      crosshairMarkerBackgroundColor: "hsl(45, 93%, 58%)",
+      priceLineVisible: false,
+    });
+    histPredSeriesRef.current = histPredSeries;
+
     const predSeries = chart.addSeries(LineSeries, {
       color: "hsl(152, 69%, 45%)",
       lineWidth: 2,
@@ -156,7 +167,7 @@ const TradingViewChart = ({
   }, [activeRange]);
 
   useEffect(() => {
-    if (!priceSeriesRef.current || !predSeriesRef.current || !volumeSeriesRef.current) return;
+    if (!priceSeriesRef.current || !predSeriesRef.current || !histPredSeriesRef.current || !volumeSeriesRef.current) return;
 
     const isDark = document.documentElement.classList.contains("dark");
 
@@ -182,7 +193,19 @@ const TradingViewChart = ({
     });
     volumeSeriesRef.current.setData(volumeData as any);
 
-    // AI prediction overlay
+    // Historical AI accuracy overlay
+    if (prediction?.historicalPredictions?.length) {
+      const histPredData = prediction.historicalPredictions.map((hp) => ({
+        time: parseTime(hp.date),
+        value: hp.price,
+      }));
+      const dedupedHistPred = deduplicateData(histPredData);
+      histPredSeriesRef.current.setData(dedupedHistPred as any);
+    } else {
+      histPredSeriesRef.current.setData([]);
+    }
+
+    // AI future prediction overlay
     if (prediction?.futurePrices?.length) {
       const futurePricesSliced = prediction.futurePrices.slice(0, predictionDays);
 
@@ -274,9 +297,14 @@ const TradingViewChart = ({
           <span className="h-0.5 w-5 rounded bg-primary" /> Actual Price
         </span>
         {prediction && (
-          <span className="flex items-center gap-1.5">
-            <span className="h-0.5 w-5 rounded border-b-2 border-dashed border-bullish" /> AI Predicted
-          </span>
+          <>
+            <span className="flex items-center gap-1.5">
+              <span className="h-0.5 w-5 rounded border-b-2 border-dashed" style={{ borderColor: "hsl(45, 93%, 58%)" }} /> AI Historical
+            </span>
+            <span className="flex items-center gap-1.5">
+              <span className="h-0.5 w-5 rounded border-b-2 border-dashed border-bullish" /> AI Future
+            </span>
+          </>
         )}
         <span className="flex items-center gap-1.5">
           <span className="h-3 w-3 rounded-sm bg-bullish/30" /> Volume
