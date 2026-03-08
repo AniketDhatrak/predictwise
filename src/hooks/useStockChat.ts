@@ -1,10 +1,37 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
 import { allStocks, sectors, marketSentiment, niftyValue, niftyChange, sensexValue, sensexChange } from "@/data/mockData";
+import { supabase } from "@/integrations/supabase/client";
 
 export type ChatMessage = {
   role: "user" | "assistant";
   content: string;
 };
+
+const CHAT_SESSION_KEY = "predictwise_chat_session_id";
+const CHAT_CONVERSATION_KEY = "predictwise_chat_conversation_id";
+
+function getStoredValue(key: string) {
+  if (typeof window === "undefined") return "";
+  return localStorage.getItem(key) || "";
+}
+
+function setStoredValue(key: string, value: string) {
+  if (typeof window === "undefined") return;
+  localStorage.setItem(key, value);
+}
+
+function removeStoredValue(key: string) {
+  if (typeof window === "undefined") return;
+  localStorage.removeItem(key);
+}
+
+function getOrCreateSessionId() {
+  const existing = getStoredValue(CHAT_SESSION_KEY);
+  if (existing) return existing;
+  const generated = crypto.randomUUID();
+  setStoredValue(CHAT_SESSION_KEY, generated);
+  return generated;
+}
 
 function buildStockContext(userMessage?: string): string {
   const marketOverview = `Market Sentiment: ${marketSentiment}
@@ -15,7 +42,6 @@ SENSEX: ${sensexValue.toLocaleString("en-IN")} (${sensexChange > 0 ? "+" : ""}${
     .map((s) => `${s.name}: ${s.change > 0 ? "+" : ""}${s.change}% (${s.momentum})`)
     .join("\n");
 
-  // Find relevant stocks based on user message
   let relevantStocks = allStocks;
   if (userMessage) {
     const msg = userMessage.toLowerCase();
@@ -26,7 +52,7 @@ SENSEX: ${sensexValue.toLocaleString("en-IN")} (${sensexChange > 0 ? "+" : ""}${
         msg.includes(s.sector.toLowerCase())
     );
     if (matched.length > 0) relevantStocks = matched;
-    else relevantStocks = allStocks.slice(0, 6); // top picks
+    else relevantStocks = allStocks.slice(0, 6);
   }
 
   const stockData = relevantStocks
@@ -39,13 +65,63 @@ SENSEX: ${sensexValue.toLocaleString("en-IN")} (${sensexChange > 0 ? "+" : ""}${
   return `${marketOverview}\n\nSector Performance:\n${sectorSummary}\n\nStock Data:\n${stockData}`;
 }
 
+async function getAuthHeader() {
+  const { data } = await supabase.auth.getSession();
+  const accessToken = data.session?.access_token;
+  return `Bearer ${accessToken || import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`;
+}
+
 export function useStockChat() {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [isLoading, setIsLoading] = useState(false);
+  const [isHistoryLoading, setIsHistoryLoading] = useState(false);
+  const [conversationId, setConversationId] = useState<string | null>(() => {
+    const stored = getStoredValue(CHAT_CONVERSATION_KEY);
+    return stored || null;
+  });
+  const [clientSessionId] = useState(() => getOrCreateSessionId());
+
+  useEffect(() => {
+    const loadHistory = async () => {
+      if (!conversationId || !clientSessionId) return;
+      setIsHistoryLoading(true);
+      try {
+        const resp = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/stock-chat`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: await getAuthHeader(),
+          },
+          body: JSON.stringify({
+            action: "history",
+            conversationId,
+            clientSessionId,
+          }),
+        });
+
+        if (!resp.ok) return;
+        const data = await resp.json();
+        if (Array.isArray(data.messages)) {
+          const safeMessages = data.messages.filter(
+            (m: ChatMessage) => (m.role === "assistant" || m.role === "user") && typeof m.content === "string"
+          );
+          setMessages(safeMessages);
+        }
+      } catch {
+        // Ignore silent history load failures to keep chat usable.
+      } finally {
+        setIsHistoryLoading(false);
+      }
+    };
+
+    loadHistory();
+  }, [conversationId, clientSessionId]);
 
   const sendMessage = useCallback(
     async (input: string) => {
       const userMsg: ChatMessage = { role: "user", content: input };
+      const allMessages = [...messages, userMsg];
+
       setMessages((prev) => [...prev, userMsg]);
       setIsLoading(true);
 
@@ -66,14 +142,13 @@ export function useStockChat() {
       };
 
       try {
-        const allMessages = [...messages, userMsg];
         const resp = await fetch(
           `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/stock-chat`,
           {
             method: "POST",
             headers: {
               "Content-Type": "application/json",
-              Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
+              Authorization: await getAuthHeader(),
             },
             body: JSON.stringify({
               messages: allMessages.map((m) => ({
@@ -81,6 +156,8 @@ export function useStockChat() {
                 content: m.content,
               })),
               stockContext,
+              conversationId,
+              clientSessionId,
             }),
           }
         );
@@ -88,6 +165,12 @@ export function useStockChat() {
         if (!resp.ok) {
           const err = await resp.json().catch(() => ({ error: "Request failed" }));
           throw new Error(err.error || `Error ${resp.status}`);
+        }
+
+        const newConversationId = resp.headers.get("x-conversation-id");
+        if (newConversationId && newConversationId !== conversationId) {
+          setConversationId(newConversationId);
+          setStoredValue(CHAT_CONVERSATION_KEY, newConversationId);
         }
 
         if (!resp.body) throw new Error("No response body");
@@ -128,7 +211,6 @@ export function useStockChat() {
           }
         }
 
-        // Final flush
         if (textBuffer.trim()) {
           for (let raw of textBuffer.split("\n")) {
             if (!raw) continue;
@@ -142,7 +224,7 @@ export function useStockChat() {
               const content = parsed.choices?.[0]?.delta?.content as string | undefined;
               if (content) upsertAssistant(content);
             } catch {
-              /* ignore */
+              // ignore
             }
           }
         }
@@ -157,12 +239,34 @@ export function useStockChat() {
         setIsLoading(false);
       }
     },
-    [messages]
+    [clientSessionId, conversationId, messages]
   );
 
-  const clearChat = useCallback(() => {
+  const clearChat = useCallback(async () => {
     setMessages([]);
-  }, []);
 
-  return { messages, isLoading, sendMessage, clearChat };
+    if (!conversationId) return;
+
+    try {
+      await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/stock-chat`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: await getAuthHeader(),
+        },
+        body: JSON.stringify({
+          action: "clear",
+          conversationId,
+          clientSessionId,
+        }),
+      });
+    } catch {
+      // Ignore clear errors in UI; local clear is enough for UX.
+    } finally {
+      setConversationId(null);
+      removeStoredValue(CHAT_CONVERSATION_KEY);
+    }
+  }, [clientSessionId, conversationId]);
+
+  return { messages, isLoading, isHistoryLoading, sendMessage, clearChat };
 }
