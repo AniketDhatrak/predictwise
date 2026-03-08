@@ -1,4 +1,5 @@
 import { useState, useMemo } from "react";
+import { useNavigate } from "react-router-dom";
 import { TrendingUp, TrendingDown, Shield, AlertTriangle, Zap, Loader2, WifiOff } from "lucide-react";
 import Navbar from "@/components/Navbar";
 import MarketTicker from "@/components/MarketTicker";
@@ -21,6 +22,7 @@ const riskConfig = {
 };
 
 const MutualFunds = () => {
+  const navigate = useNavigate();
   const [category, setCategory] = useState("All");
   const [risk, setRisk] = useState("All");
   const [sortBy, setSortBy] = useState<string>("return1Y");
@@ -102,7 +104,7 @@ const MutualFunds = () => {
                   const R = riskConfig[f.riskLevel] || riskConfig.Medium;
                   const RIcon = R.icon;
                   return (
-                    <TableRow key={f.id}>
+                    <TableRow key={f.id} className="cursor-pointer hover:bg-muted/50 transition-colors" onClick={() => navigate(`/mutual-funds/${f.schemeCode}`)}>
                       <TableCell>
                         <p className="font-semibold text-xs sm:text-sm">{f.name}</p>
                         <p className="text-[10px] text-muted-foreground sm:text-xs">{f.fundHouse}</p>

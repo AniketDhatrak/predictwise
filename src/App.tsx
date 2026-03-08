@@ -9,6 +9,7 @@ import StockDetail from "./pages/StockDetail";
 import Screener from "./pages/Screener";
 import AllStocks from "./pages/AllStocks";
 import MutualFunds from "./pages/MutualFunds";
+import MutualFundDetail from "./pages/MutualFundDetail";
 import AIPerformance from "./pages/AIPerformance";
 import AIIntelligence from "./pages/AIIntelligence";
 import PortfolioPage from "./pages/PortfolioPage";
@@ -28,6 +29,7 @@ const App = () => (
           <Route path="/dashboard" element={<Dashboard />} />
           <Route path="/stocks" element={<AllStocks />} />
           <Route path="/mutual-funds" element={<MutualFunds />} />
+          <Route path="/mutual-funds/:schemeCode" element={<MutualFundDetail />} />
           <Route path="/stock/:id" element={<StockDetail />} />
           <Route path="/ai-performance" element={<AIPerformance />} />
           <Route path="/ai-intelligence" element={<AIIntelligence />} />
