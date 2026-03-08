@@ -8,6 +8,8 @@ import AIChatPanel from "@/components/AIChatPanel";
 import TradingViewChart from "@/components/TradingViewChart";
 import AIPredictionPanel from "@/components/AIPredictionPanel";
 import PredictionInsightCards from "@/components/PredictionInsightCards";
+import EnsembleBreakdown from "@/components/EnsembleBreakdown";
+import PredictionAccuracyPanel from "@/components/PredictionAccuracyPanel";
 import { allStocks, marketSentiment, type StockPick } from "@/data/mockData";
 import { useLiveQuotes, useLiveChart } from "@/hooks/useLiveStockData";
 import { useStockPrediction } from "@/hooks/useStockPrediction";
