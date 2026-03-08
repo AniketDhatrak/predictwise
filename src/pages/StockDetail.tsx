@@ -253,6 +253,8 @@ const StockDetail = () => {
 
             <PredictionAccuracyPanel symbol={stock.symbol} />
 
+            <BacktestingPanel symbol={stock.symbol} />
+
             {hasMockData && (
               <>
                 <div className="glass-card rounded-xl p-5">
