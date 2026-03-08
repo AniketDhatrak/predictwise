@@ -31,13 +31,42 @@ interface ChartPoint {
   price: number;
 }
 
+export interface MarketStock {
+  id: string;
+  symbol: string;
+  name: string;
+  sector: string;
+  cmp: number;
+  change: number;
+  changePct: number;
+  volume: number;
+  marketCap: "Large" | "Mid" | "Small";
+  marketCapValue: number;
+  pe: number | null;
+  fiftyDayAvg: number | null;
+  twoHundredDayAvg: number | null;
+  fiftyTwoWeekHigh: number | null;
+  fiftyTwoWeekLow: number | null;
+}
+
+export interface LiveMutualFund {
+  id: string;
+  name: string;
+  category: "Equity" | "Debt" | "Hybrid";
+  riskLevel: "Low" | "Medium" | "High";
+  fundHouse: string;
+  nav: number;
+  navChange: number;
+  return1Y: number;
+  return3Y: number;
+  return5Y: number;
+  schemeCode: string;
+}
+
 async function fetchLiveQuotes(symbols: string[]): Promise<LiveQuotesResponse> {
   const resp = await fetch(STOCK_DATA_URL, {
     method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: AUTH_HEADER,
-    },
+    headers: { "Content-Type": "application/json", Authorization: AUTH_HEADER },
     body: JSON.stringify({ action: "quotes", symbols }),
   });
   if (!resp.ok) throw new Error(`Failed to fetch quotes: ${resp.status}`);
@@ -47,10 +76,7 @@ async function fetchLiveQuotes(symbols: string[]): Promise<LiveQuotesResponse> {
 async function fetchLiveChart(symbol: string, range = "3mo"): Promise<ChartPoint[]> {
   const resp = await fetch(STOCK_DATA_URL, {
     method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: AUTH_HEADER,
-    },
+    headers: { "Content-Type": "application/json", Authorization: AUTH_HEADER },
     body: JSON.stringify({ action: "chart", symbol, range }),
   });
   if (!resp.ok) throw new Error(`Failed to fetch chart: ${resp.status}`);
@@ -58,11 +84,33 @@ async function fetchLiveChart(symbol: string, range = "3mo"): Promise<ChartPoint
   return data.chart || [];
 }
 
+async function fetchMarketStocks(): Promise<MarketStock[]> {
+  const resp = await fetch(STOCK_DATA_URL, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: AUTH_HEADER },
+    body: JSON.stringify({ action: "market_stocks" }),
+  });
+  if (!resp.ok) throw new Error(`Failed to fetch market stocks: ${resp.status}`);
+  const data = await resp.json();
+  return data.stocks || [];
+}
+
+async function fetchMutualFunds(): Promise<LiveMutualFund[]> {
+  const resp = await fetch(STOCK_DATA_URL, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: AUTH_HEADER },
+    body: JSON.stringify({ action: "mutual_funds" }),
+  });
+  if (!resp.ok) throw new Error(`Failed to fetch mutual funds: ${resp.status}`);
+  const data = await resp.json();
+  return data.funds || [];
+}
+
 export function useLiveQuotes(symbols: string[]) {
   return useQuery({
     queryKey: ["live-quotes", symbols],
     queryFn: () => fetchLiveQuotes(symbols),
-    refetchInterval: 60_000, // refresh every minute
+    refetchInterval: 60_000,
     staleTime: 30_000,
     retry: 2,
   });
@@ -72,6 +120,25 @@ export function useLiveChart(symbol: string, range = "3mo") {
   return useQuery({
     queryKey: ["live-chart", symbol, range],
     queryFn: () => fetchLiveChart(symbol, range),
+    staleTime: 5 * 60_000,
+    retry: 2,
+  });
+}
+
+export function useMarketStocks() {
+  return useQuery({
+    queryKey: ["market-stocks"],
+    queryFn: fetchMarketStocks,
+    staleTime: 60_000,
+    refetchInterval: 120_000,
+    retry: 2,
+  });
+}
+
+export function useMutualFunds() {
+  return useQuery({
+    queryKey: ["mutual-funds"],
+    queryFn: fetchMutualFunds,
     staleTime: 5 * 60_000,
     retry: 2,
   });

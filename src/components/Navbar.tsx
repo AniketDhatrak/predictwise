@@ -36,7 +36,7 @@ const Navbar = () => {
         </div>
 
         {/* Desktop nav */}
-        <nav className="hidden shrink-0 items-center gap-0.5 lg:flex">
+        <nav className="hidden shrink-0 items-center gap-0.5 md:flex">
           {navItems.map(({ path, label, icon: Icon }) => {
             const active = location.pathname === path;
             return (
@@ -57,7 +57,7 @@ const Navbar = () => {
         </nav>
 
         {/* Mobile hamburger */}
-        <div className="ml-auto flex items-center gap-2 lg:hidden">
+        <div className="ml-auto flex items-center gap-2 md:hidden">
           <Sheet open={open} onOpenChange={setOpen}>
             <SheetTrigger asChild>
               <button className="rounded-lg p-2 text-muted-foreground hover:bg-muted hover:text-foreground">
