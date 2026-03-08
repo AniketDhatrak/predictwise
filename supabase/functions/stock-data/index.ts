@@ -7,76 +7,118 @@ const corsHeaders = {
 };
 
 const SYMBOL_MAP: Record<string, string> = {
-  TCS: "TCS.NS",
-  HDFCBANK: "HDFCBANK.NS",
-  RELIANCE: "RELIANCE.NS",
-  INFY: "INFY.NS",
-  BHARTIARTL: "BHARTIARTL.NS",
-  LT: "LT.NS",
-  WIPRO: "WIPRO.NS",
-  ICICIBANK: "ICICIBANK.NS",
-  SUNPHARMA: "SUNPHARMA.NS",
-  TATAMOTORS: "TATAMOTORS.NS",
-  MARUTI: "MARUTI.NS",
-  HINDUNILVR: "HINDUNILVR.NS",
-  COALINDIA: "COALINDIA.NS",
-  PERSISTENT: "PERSISTENT.NS",
-  IRFC: "IRFC.NS",
-  TATAELXSI: "TATAELXSI.NS",
-  ZOMATO: "ZOMATO.NS",
-  Dixon: "DIXON.NS",
+  TCS: "TCS.NS", HDFCBANK: "HDFCBANK.NS", RELIANCE: "RELIANCE.NS",
+  INFY: "INFY.NS", BHARTIARTL: "BHARTIARTL.NS", LT: "LT.NS",
+  WIPRO: "WIPRO.NS", ICICIBANK: "ICICIBANK.NS", SUNPHARMA: "SUNPHARMA.NS",
+  TATAMOTORS: "TATAMOTORS.NS", MARUTI: "MARUTI.NS", HINDUNILVR: "HINDUNILVR.NS",
+  COALINDIA: "COALINDIA.NS", PERSISTENT: "PERSISTENT.NS", IRFC: "IRFC.NS",
+  TATAELXSI: "TATAELXSI.NS", ZOMATO: "ZOMATO.NS", Dixon: "DIXON.NS",
 };
 
 const INDEX_SYMBOLS: Record<string, string> = {
-  NIFTY: "^NSEI",
-  SENSEX: "^BSESN",
+  NIFTY: "^NSEI", SENSEX: "^BSESN",
 };
 
-// Use v8 chart API (1d range, 1d interval) to get current quote data
-async function fetchQuoteViaChart(yahooSymbol: string): Promise<any> {
-  const url = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(yahooSymbol)}?range=5d&interval=1d&includePrePost=false`;
-  const resp = await fetch(url, {
+const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
+
+// Cache crumb + cookies (valid for ~minutes)
+let cachedCrumb: string | null = null;
+let cachedCookies: string | null = null;
+let crumbTimestamp = 0;
+const CRUMB_TTL = 5 * 60 * 1000; // 5 minutes
+
+async function getCrumbAndCookies(): Promise<{ crumb: string; cookies: string }> {
+  const now = Date.now();
+  if (cachedCrumb && cachedCookies && now - crumbTimestamp < CRUMB_TTL) {
+    return { crumb: cachedCrumb, cookies: cachedCookies };
+  }
+
+  // Step 1: Hit Yahoo to get session cookies
+  const initResp = await fetch("https://fc.yahoo.com/", {
+    headers: { "User-Agent": UA },
+    redirect: "manual",
+  });
+  // Consume body to avoid leak
+  await initResp.text();
+
+  const setCookies = initResp.headers.getSetCookie?.() || [];
+  const cookieStr = setCookies
+    .map((c: string) => c.split(";")[0])
+    .join("; ");
+
+  if (!cookieStr) {
+    throw new Error("Failed to obtain Yahoo session cookies");
+  }
+
+  // Step 2: Get crumb using cookies
+  const crumbResp = await fetch("https://query2.finance.yahoo.com/v1/test/getcrumb", {
     headers: {
-      "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+      "User-Agent": UA,
+      Cookie: cookieStr,
     },
   });
+
+  if (!crumbResp.ok) {
+    const text = await crumbResp.text();
+    throw new Error(`Failed to get crumb [${crumbResp.status}]: ${text}`);
+  }
+
+  const crumb = await crumbResp.text();
+  if (!crumb || crumb.length > 50) {
+    throw new Error("Invalid crumb received");
+  }
+
+  cachedCrumb = crumb;
+  cachedCookies = cookieStr;
+  crumbTimestamp = now;
+
+  return { crumb, cookies: cookieStr };
+}
+
+async function fetchQuotes(symbols: string[]): Promise<any[]> {
+  const { crumb, cookies } = await getCrumbAndCookies();
+  const joined = symbols.join(",");
+  const url = `https://query2.finance.yahoo.com/v7/finance/quote?symbols=${encodeURIComponent(joined)}&crumb=${encodeURIComponent(crumb)}`;
+
+  const resp = await fetch(url, {
+    headers: {
+      "User-Agent": UA,
+      Cookie: cookies,
+    },
+  });
+
   if (!resp.ok) {
     const text = await resp.text();
-    console.error(`Chart API error for ${yahooSymbol} [${resp.status}]:`, text);
-    return null;
+    console.error(`Quote API error [${resp.status}]:`, text);
+    // Invalidate crumb cache on auth failure
+    if (resp.status === 401 || resp.status === 403) {
+      cachedCrumb = null;
+      cachedCookies = null;
+    }
+    throw new Error(`Yahoo quote API returned ${resp.status}`);
   }
+
   const data = await resp.json();
-  const result = data.chart?.result?.[0];
-  if (!result) return null;
-
-  const meta = result.meta || {};
-  const closes = result.indicators?.quote?.[0]?.close || [];
-  const lastClose = closes.filter((c: number | null) => c !== null).pop();
-  const prevClose = meta.chartPreviousClose || meta.previousClose;
-
-  const price = meta.regularMarketPrice || lastClose;
-  const change = price && prevClose ? price - prevClose : 0;
-  const changePct = prevClose ? (change / prevClose) * 100 : 0;
-
-  return {
-    symbol: meta.symbol,
-    name: meta.shortName || meta.longName || meta.symbol,
-    price: price ? Math.round(price * 100) / 100 : null,
-    change: Math.round(change * 100) / 100,
-    changePct: Math.round(changePct * 100) / 100,
-    fiftyDayAvg: meta.fiftyDayAverage,
-    twoHundredDayAvg: meta.twoHundredDayAverage,
-  };
+  return data.quoteResponse?.result || [];
 }
 
 async function fetchChart(yahooSymbol: string, range = "3mo"): Promise<any[]> {
-  const url = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(yahooSymbol)}?range=${range}&interval=1d`;
+  const { crumb, cookies } = await getCrumbAndCookies();
+  const url = `https://query2.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(yahooSymbol)}?range=${range}&interval=1d&crumb=${encodeURIComponent(crumb)}`;
+
   const resp = await fetch(url, {
     headers: {
-      "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+      "User-Agent": UA,
+      Cookie: cookies,
     },
   });
-  if (!resp.ok) throw new Error(`Chart API returned ${resp.status}`);
+
+  if (!resp.ok) {
+    const text = await resp.text();
+    console.error(`Chart API error [${resp.status}]:`, text);
+    throw new Error(`Chart API returned ${resp.status}`);
+  }
+
   const data = await resp.json();
   const result = data.chart?.result?.[0];
   if (!result) return [];
@@ -87,7 +129,7 @@ async function fetchChart(yahooSymbol: string, range = "3mo"): Promise<any[]> {
   return timestamps
     .map((ts: number, i: number) => ({
       date: new Date(ts * 1000).toISOString().slice(0, 10),
-      price: closes[i] ? Math.round(closes[i] * 100) / 100 : null,
+      price: closes[i] != null ? Math.round(closes[i] * 100) / 100 : null,
     }))
     .filter((p: any) => p.price !== null);
 }
@@ -101,44 +143,38 @@ serve(async (req) => {
     const { action, symbols, symbol, range } = await req.json();
 
     if (action === "quotes") {
-      const allSymbols = [
-        ...(symbols || []).map((s: string) => ({ key: s, yahoo: SYMBOL_MAP[s] || `${s}.NS`, type: "stock" })),
-        { key: "NIFTY", yahoo: INDEX_SYMBOLS.NIFTY, type: "index" },
-        { key: "SENSEX", yahoo: INDEX_SYMBOLS.SENSEX, type: "index" },
+      const yahooSymbols = [
+        ...(symbols || []).map((s: string) => SYMBOL_MAP[s] || `${s}.NS`),
+        INDEX_SYMBOLS.NIFTY,
+        INDEX_SYMBOLS.SENSEX,
       ];
 
-      // Fetch all in parallel
-      const results = await Promise.allSettled(
-        allSymbols.map((s) => fetchQuoteViaChart(s.yahoo))
-      );
+      const quotes = await fetchQuotes(yahooSymbols);
 
       const stockQuotes: Record<string, any> = {};
       const indices: Record<string, any> = {};
 
-      results.forEach((r, i) => {
-        if (r.status !== "fulfilled" || !r.value || !r.value.price) return;
-        const q = r.value;
-        const entry = allSymbols[i];
-
-        if (entry.type === "index") {
-          const key = entry.key.toLowerCase();
-          indices[key] = {
-            value: q.price,
-            change: q.change,
-            changePct: q.changePct,
-          };
+      for (const q of quotes) {
+        if (q.symbol === INDEX_SYMBOLS.NIFTY) {
+          indices.nifty = { value: q.regularMarketPrice, change: q.regularMarketChange, changePct: q.regularMarketChangePercent };
+        } else if (q.symbol === INDEX_SYMBOLS.SENSEX) {
+          indices.sensex = { value: q.regularMarketPrice, change: q.regularMarketChange, changePct: q.regularMarketChangePercent };
         } else {
-          stockQuotes[entry.key] = {
-            symbol: entry.key,
-            name: q.name,
-            cmp: q.price,
-            change: q.change,
-            changePct: q.changePct,
-            fiftyDayAvg: q.fiftyDayAvg,
-            twoHundredDayAvg: q.twoHundredDayAvg,
+          const origSymbol = Object.entries(SYMBOL_MAP).find(([, v]) => v === q.symbol)?.[0] || q.symbol.replace(".NS", "");
+          stockQuotes[origSymbol] = {
+            symbol: origSymbol,
+            name: q.shortName || q.longName || origSymbol,
+            cmp: q.regularMarketPrice,
+            change: q.regularMarketChange,
+            changePct: q.regularMarketChangePercent,
+            volume: q.regularMarketVolume,
+            marketCap: q.marketCap,
+            pe: q.trailingPE,
+            fiftyDayAvg: q.fiftyDayAverage,
+            twoHundredDayAvg: q.twoHundredDayAverage,
           };
         }
-      });
+      }
 
       return new Response(
         JSON.stringify({ stocks: stockQuotes, indices }),
