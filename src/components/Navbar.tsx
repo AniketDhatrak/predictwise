@@ -36,7 +36,7 @@ const Navbar = () => {
         </div>
 
         {/* Desktop nav */}
-        <nav className="hidden shrink-0 items-center gap-0.5 lg:flex">
+        <nav className="hidden shrink-0 items-center gap-0.5 md:flex">
           {navItems.map(({ path, label, icon: Icon }) => {
             const active = location.pathname === path;
             return (
