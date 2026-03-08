@@ -4,7 +4,6 @@ import ReactMarkdown from "react-markdown";
 import { useStockChat } from "@/hooks/useStockChat";
 import { Button } from "@/components/ui/button";
 
-
 const suggestedPrompts = [
   "Analyze TCS fundamentals",
   "Top stocks for next 3 months",
@@ -45,15 +44,15 @@ const AIChatPanel = () => {
     return (
       <button
         onClick={() => setIsOpen(true)}
-        className="fixed bottom-6 right-6 z-50 flex h-14 w-14 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg transition-transform hover:scale-105 glow-primary"
+        className="fixed bottom-4 right-4 z-50 flex h-12 w-12 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg transition-transform hover:scale-105 glow-primary sm:bottom-6 sm:right-6 sm:h-14 sm:w-14"
       >
-        <MessageSquare className="h-6 w-6" />
+        <MessageSquare className="h-5 w-5 sm:h-6 sm:w-6" />
       </button>
     );
   }
 
   return (
-    <div className="fixed bottom-6 right-6 z-50 flex h-[560px] w-[400px] flex-col overflow-hidden rounded-2xl border border-border bg-background shadow-2xl animate-fade-in">
+    <div className="fixed inset-x-0 bottom-0 z-50 flex h-[85vh] flex-col overflow-hidden border-t border-border bg-background shadow-2xl animate-fade-in sm:inset-x-auto sm:bottom-4 sm:right-4 sm:h-[560px] sm:w-[400px] sm:rounded-2xl sm:border">
       {/* Header */}
       <div className="flex items-center justify-between border-b border-border bg-card px-4 py-3">
         <div className="flex items-center gap-2">
@@ -71,7 +70,7 @@ const AIChatPanel = () => {
       </div>
 
       {/* Messages */}
-      <div ref={scrollRef} className="flex-1 overflow-y-auto p-4 space-y-4">
+      <div ref={scrollRef} className="flex-1 overflow-y-auto p-3 space-y-4 sm:p-4">
         {isHistoryLoading && messages.length === 0 && (
           <div className="rounded-xl bg-muted/50 p-4 text-sm text-muted-foreground">
             Loading your previous chat...
@@ -106,7 +105,7 @@ const AIChatPanel = () => {
         {messages.map((msg, i) => (
           <div key={i} className={`flex ${msg.role === "user" ? "justify-end" : "justify-start"}`}>
             <div
-              className={`max-w-[85%] rounded-xl px-3.5 py-2.5 text-sm ${
+              className={`max-w-[90%] rounded-xl px-3.5 py-2.5 text-sm sm:max-w-[85%] ${
                 msg.role === "user"
                   ? "bg-primary text-primary-foreground"
                   : "bg-muted/70"

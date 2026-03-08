@@ -34,22 +34,11 @@ const ScoreBar = ({ label, value, max = 100 }: { label: string; value: number; m
   </div>
 );
 
-// Default stock template for dynamically searched stocks
 function makeDefaultStock(symbol: string): StockPick {
   return {
-    id: symbol,
-    symbol,
-    name: symbol,
-    sector: "Unknown",
-    cmp: 0,
-    change: 0,
-    changePct: 0,
-    aiScore: 70,
-    riskLevel: "Medium",
-    expectedReturn1M: 0,
-    expectedReturn3M: 0,
-    expectedReturn1Y: 0,
-    holdingDuration: "N/A",
+    id: symbol, symbol, name: symbol, sector: "Unknown",
+    cmp: 0, change: 0, changePct: 0, aiScore: 70, riskLevel: "Medium",
+    expectedReturn1M: 0, expectedReturn3M: 0, expectedReturn1Y: 0, holdingDuration: "N/A",
     reasons: [],
     fundamentals: { roe: 0, roce: 0, debtToEquity: 0, revenueGrowth: 0, profitGrowth: 0 },
     technicals: { rsi: 50, ma20: 0, ma50: 0, ma200: 0, volumeBreakout: false },
@@ -61,18 +50,15 @@ const StockDetail = () => {
   const { id } = useParams();
   const [predictionDays, setPredictionDays] = useState(1);
 
-  // Try to find stock in mock data by id OR symbol
   const mockStock = allStocks.find(s => s.id === id || s.symbol === id);
   const symbol = mockStock?.symbol || id || "";
 
-  // Always fetch live data for this symbol
   const { data: liveData, isError: isLiveError, isLoading: isQuoteLoading } = useLiveQuotes(symbol ? [symbol] : []);
   const { data: liveChart } = useLiveChart(symbol, "3mo");
 
   const liveStock = liveData?.stocks?.[symbol];
   const isLive = !!liveStock;
 
-  // Build a stock object: prefer mock data if available, otherwise create from live data
   const stock: StockPick = useMemo(() => {
     const base = mockStock || makeDefaultStock(symbol);
     if (liveStock) {
@@ -108,7 +94,6 @@ const StockDetail = () => {
   const marketClosed = isMarketClosed();
   const nextSession = getNextSessionLabel();
 
-  // Loading state for dynamic stocks
   if (!mockStock && isQuoteLoading) {
     return (
       <div className="min-h-screen bg-background">
@@ -139,42 +124,44 @@ const StockDetail = () => {
   return (
     <div className="min-h-screen bg-background">
       <Navbar />
-      <div className="container py-8">
-        <div className="mb-6 flex items-center justify-between">
-          <Link to="/dashboard" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
-            <ArrowLeft className="h-4 w-4" /> Back to Dashboard
+      <div className="container px-4 py-6 sm:py-8">
+        <div className="mb-4 flex items-center justify-between sm:mb-6">
+          <Link to="/dashboard" className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground sm:text-sm">
+            <ArrowLeft className="h-3.5 w-3.5 sm:h-4 sm:w-4" /> Back
           </Link>
           {isLive ? (
-            <span className="flex items-center gap-1.5 rounded-full bg-bullish/10 px-3 py-1 text-xs font-medium text-bullish">
+            <span className="flex items-center gap-1.5 rounded-full bg-bullish/10 px-2.5 py-1 text-[10px] font-medium text-bullish sm:px-3 sm:text-xs">
               <Wifi className="h-3 w-3" /> Live
             </span>
           ) : (
-            <span className="flex items-center gap-1.5 rounded-full bg-muted px-3 py-1 text-xs font-medium text-muted-foreground">
+            <span className="flex items-center gap-1.5 rounded-full bg-muted px-2.5 py-1 text-[10px] font-medium text-muted-foreground sm:px-3 sm:text-xs">
               <WifiOff className="h-3 w-3" /> {isLiveError ? "Mock data" : "Loading..."}
             </span>
           )}
         </div>
 
         {/* Header */}
-        <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-start sm:justify-between">
-          <div>
-            <h1 className="text-2xl font-extrabold sm:text-3xl">{stock.symbol}</h1>
-            <p className="text-muted-foreground">
-              {stock.name}
-              {stock.sector !== "Unknown" && ` · ${stock.sector}`}
-            </p>
-          </div>
-          <div className="sm:text-right">
-            <p className="text-2xl font-bold font-mono sm:text-3xl">₹{displayCmp.toLocaleString("en-IN", { maximumFractionDigits: 2 })}</p>
-            <p className={`flex items-center justify-end gap-1 text-sm font-semibold ${isPositive ? "text-bullish" : "text-bearish"}`}>
-              {isPositive ? <TrendingUp className="h-4 w-4" /> : <TrendingDown className="h-4 w-4" />}
-              {isPositive ? "+" : ""}{displayChange.toFixed(2)} ({isPositive ? "+" : ""}{displayChangePct.toFixed(2)}%)
-            </p>
+        <div className="mb-6 sm:mb-8">
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
+            <div>
+              <h1 className="text-xl font-extrabold sm:text-2xl lg:text-3xl">{stock.symbol}</h1>
+              <p className="text-xs text-muted-foreground sm:text-sm">
+                {stock.name}
+                {stock.sector !== "Unknown" && ` · ${stock.sector}`}
+              </p>
+            </div>
+            <div className="sm:text-right">
+              <p className="text-xl font-bold font-mono sm:text-2xl lg:text-3xl">₹{displayCmp.toLocaleString("en-IN", { maximumFractionDigits: 2 })}</p>
+              <p className={`flex items-center gap-1 text-xs font-semibold sm:text-sm sm:justify-end ${isPositive ? "text-bullish" : "text-bearish"}`}>
+                {isPositive ? <TrendingUp className="h-3.5 w-3.5 sm:h-4 sm:w-4" /> : <TrendingDown className="h-3.5 w-3.5 sm:h-4 sm:w-4" />}
+                {isPositive ? "+" : ""}{displayChange.toFixed(2)} ({isPositive ? "+" : ""}{displayChangePct.toFixed(2)}%)
+              </p>
+            </div>
           </div>
         </div>
 
         {/* Chart + Insight Cards */}
-        <div className="space-y-6 mb-6">
+        <div className="space-y-4 mb-6 sm:space-y-6">
           <TradingViewChart
             symbol={stock.symbol}
             prediction={prediction}
@@ -194,20 +181,20 @@ const StockDetail = () => {
 
         <div className="grid gap-6 lg:grid-cols-[1fr_380px]">
           {/* Main content */}
-          <div className="space-y-6">
+          <div className="space-y-4 sm:space-y-6">
             {hasMockData && (
               <>
-                <div className="glass-card rounded-xl p-5">
-                  <h3 className="mb-4 text-sm font-semibold uppercase tracking-wider text-muted-foreground">Expected Return Timeline</h3>
-                  <div className="grid grid-cols-3 gap-4">
+                <div className="glass-card rounded-xl p-4 sm:p-5">
+                  <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground sm:mb-4 sm:text-sm">Expected Return Timeline</h3>
+                  <div className="grid grid-cols-3 gap-2 sm:gap-4">
                     {[
                       { label: "1 Month", val: stock.expectedReturn1M },
                       { label: "3 Months", val: stock.expectedReturn3M },
                       { label: "1 Year", val: stock.expectedReturn1Y },
                     ].map(({ label, val }) => (
-                      <div key={label} className="rounded-lg bg-muted/50 p-4 text-center">
-                        <p className="text-xs text-muted-foreground">{label}</p>
-                        <p className="mt-1 text-2xl font-bold text-bullish">+{val}%</p>
+                      <div key={label} className="rounded-lg bg-muted/50 p-3 text-center sm:p-4">
+                        <p className="text-[10px] text-muted-foreground sm:text-xs">{label}</p>
+                        <p className="mt-1 text-lg font-bold text-bullish sm:text-2xl">+{val}%</p>
                       </div>
                     ))}
                   </div>
@@ -215,12 +202,12 @@ const StockDetail = () => {
 
                 <AIStockInsight stock={stock} />
 
-                <div className="glass-card rounded-xl p-5">
-                  <h3 className="mb-4 text-sm font-semibold uppercase tracking-wider text-muted-foreground">Why This Stock?</h3>
+                <div className="glass-card rounded-xl p-4 sm:p-5">
+                  <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground sm:mb-4 sm:text-sm">Why This Stock?</h3>
                   <ul className="space-y-2">
                     {stock.reasons.map((r, i) => (
-                      <li key={i} className="flex items-start gap-2 text-sm">
-                        <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-primary" /> {r}
+                      <li key={i} className="flex items-start gap-2 text-xs sm:text-sm">
+                        <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary sm:h-4 sm:w-4" /> {r}
                       </li>
                     ))}
                   </ul>
@@ -230,7 +217,7 @@ const StockDetail = () => {
 
             {!hasMockData && (
               <div className="glass-card rounded-xl p-5 text-center">
-                <p className="text-sm text-muted-foreground">
+                <p className="text-xs text-muted-foreground sm:text-sm">
                   Detailed fundamentals and AI analysis will be available for stocks in our curated list.
                   Chart and AI predictions are powered by live market data.
                 </p>
@@ -239,7 +226,7 @@ const StockDetail = () => {
           </div>
 
           {/* Sidebar */}
-          <div className="space-y-6">
+          <div className="space-y-4 sm:space-y-6">
             <AIPredictionPanel
               prediction={prediction}
               isLoading={isPredLoading}
@@ -252,37 +239,36 @@ const StockDetail = () => {
             )}
 
             <PredictionAccuracyPanel symbol={stock.symbol} />
-
             <BacktestingPanel symbol={stock.symbol} />
 
             {hasMockData && (
               <>
-                <div className="glass-card rounded-xl p-5">
-                  <h3 className="mb-4 text-sm font-semibold uppercase tracking-wider text-muted-foreground">AI Analysis</h3>
-                  <div className="mb-4 flex items-center justify-between">
-                    <span className="text-sm text-muted-foreground">AI Confidence</span>
-                    <span className="text-2xl font-bold text-primary">{stock.aiScore}%</span>
+                <div className="glass-card rounded-xl p-4 sm:p-5">
+                  <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground sm:mb-4 sm:text-sm">AI Analysis</h3>
+                  <div className="mb-3 flex items-center justify-between sm:mb-4">
+                    <span className="text-xs text-muted-foreground sm:text-sm">AI Confidence</span>
+                    <span className="text-xl font-bold text-primary sm:text-2xl">{stock.aiScore}%</span>
                   </div>
-                  <div className="mb-4 flex items-center justify-between">
-                    <span className="text-sm text-muted-foreground">Risk Level</span>
+                  <div className="mb-3 flex items-center justify-between sm:mb-4">
+                    <span className="text-xs text-muted-foreground sm:text-sm">Risk Level</span>
                     {(() => {
                       const Risk = riskConfig[stock.riskLevel];
                       const RiskIcon = Risk.icon;
                       return (
-                        <span className={`flex items-center gap-1 font-semibold ${Risk.className}`}>
+                        <span className={`flex items-center gap-1 text-sm font-semibold ${Risk.className}`}>
                           <RiskIcon className="h-4 w-4" /> {stock.riskLevel}
                         </span>
                       );
                     })()}
                   </div>
                   <div className="flex items-center justify-between">
-                    <span className="text-sm text-muted-foreground">Market Sentiment</span>
+                    <span className="text-xs text-muted-foreground sm:text-sm">Market Sentiment</span>
                     <SentimentBadge sentiment={marketSentiment} size="sm" />
                   </div>
                 </div>
 
-                <div className="glass-card rounded-xl p-5">
-                  <h3 className="mb-4 text-sm font-semibold uppercase tracking-wider text-muted-foreground">Fundamentals</h3>
+                <div className="glass-card rounded-xl p-4 sm:p-5">
+                  <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground sm:mb-4 sm:text-sm">Fundamentals</h3>
                   <div className="space-y-3">
                     <ScoreBar label="ROE" value={stock.fundamentals.roe} />
                     <ScoreBar label="ROCE" value={stock.fundamentals.roce} />
@@ -301,8 +287,8 @@ const StockDetail = () => {
                   </div>
                 </div>
 
-                <div className="glass-card rounded-xl p-5">
-                  <h3 className="mb-4 text-sm font-semibold uppercase tracking-wider text-muted-foreground">Technicals</h3>
+                <div className="glass-card rounded-xl p-4 sm:p-5">
+                  <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground sm:mb-4 sm:text-sm">Technicals</h3>
                   <div className="space-y-3">
                     <ScoreBar label="RSI" value={stock.technicals.rsi} />
                     <div className="flex justify-between text-xs">
@@ -329,8 +315,8 @@ const StockDetail = () => {
             )}
 
             {!hasMockData && liveStock && (
-              <div className="glass-card rounded-xl p-5">
-                <h3 className="mb-4 text-sm font-semibold uppercase tracking-wider text-muted-foreground">Live Market Data</h3>
+              <div className="glass-card rounded-xl p-4 sm:p-5">
+                <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground sm:mb-4 sm:text-sm">Live Market Data</h3>
                 <div className="space-y-3">
                   {liveStock.volume && (
                     <div className="flex justify-between text-xs">
@@ -367,8 +353,8 @@ const StockDetail = () => {
             )}
 
             {hasMockData && (
-              <div className="glass-card rounded-xl p-5">
-                <h3 className="mb-4 text-sm font-semibold uppercase tracking-wider text-muted-foreground">Sentiment</h3>
+              <div className="glass-card rounded-xl p-4 sm:p-5">
+                <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground sm:mb-4 sm:text-sm">Sentiment</h3>
                 <ScoreBar label="News Sentiment Score" value={stock.sentimentScore} />
               </div>
             )}
