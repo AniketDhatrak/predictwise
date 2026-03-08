@@ -120,6 +120,16 @@ const TradingViewChart = ({
     });
     priceSeriesRef.current = priceSeries;
 
+    const histPredSeries = chart.addSeries(LineSeries, {
+      color: "hsl(45, 93%, 58%)",
+      lineWidth: 2,
+      lineStyle: LineStyle.Dashed,
+      crosshairMarkerRadius: 3,
+      crosshairMarkerBackgroundColor: "hsl(45, 93%, 58%)",
+      priceLineVisible: false,
+    });
+    histPredSeriesRef.current = histPredSeries;
+
     const predSeries = chart.addSeries(LineSeries, {
       color: "hsl(152, 69%, 45%)",
       lineWidth: 2,
