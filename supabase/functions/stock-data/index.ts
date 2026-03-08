@@ -145,13 +145,87 @@ async function fetchChart(yahooSymbol: string, range = "3mo"): Promise<any[]> {
     .filter((p: any) => p.price !== null);
 }
 
+async function searchStocks(query: string): Promise<any[]> {
+  const { crumb, cookies } = await getCrumbAndCookies();
+  const url = `https://query2.finance.yahoo.com/v1/finance/search?q=${encodeURIComponent(query)}&quotesCount=12&newsCount=0&listsCount=0&crumb=${encodeURIComponent(crumb)}`;
+
+  const resp = await fetch(url, {
+    headers: { "User-Agent": UA, Cookie: cookies },
+  });
+
+  if (!resp.ok) {
+    if (resp.status === 401 || resp.status === 403) {
+      cachedCrumb = null;
+      cachedCookies = null;
+    }
+    throw new Error(`Yahoo search API returned ${resp.status}`);
+  }
+
+  const data = await resp.json();
+  const quotes = data.quotes || [];
+
+  // Filter to equities on NSE/BSE
+  return quotes
+    .filter((q: any) => q.quoteType === "EQUITY" && (q.exchange === "NSI" || q.exchange === "BSE" || q.exchDisp === "NSE" || q.exchDisp === "BSE" || q.symbol?.endsWith(".NS") || q.symbol?.endsWith(".BO")))
+    .map((q: any) => ({
+      symbol: q.symbol?.replace(".NS", "").replace(".BO", "") || q.symbol,
+      yahooSymbol: q.symbol,
+      name: q.shortname || q.longname || q.symbol,
+      exchange: q.exchDisp || q.exchange,
+      type: q.quoteType,
+    }))
+    .slice(0, 10);
+}
+
 serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
   }
 
   try {
-    const { action, symbols, symbol, range } = await req.json();
+    const { action, symbols, symbol, range, query } = await req.json();
+
+    if (action === "search") {
+      if (!query || typeof query !== "string") {
+        return new Response(
+          JSON.stringify({ error: "Missing 'query' parameter" }),
+          { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+
+      const results = await searchStocks(query);
+
+      // Fetch live prices for search results
+      if (results.length > 0) {
+        try {
+          const yahooSymbols = results.map((r: any) => r.yahooSymbol);
+          const quotes = await fetchQuotes(yahooSymbols);
+          const priceMap: Record<string, any> = {};
+          for (const q of quotes) {
+            priceMap[q.symbol] = {
+              cmp: q.regularMarketPrice,
+              change: q.regularMarketChange,
+              changePct: q.regularMarketChangePercent,
+            };
+          }
+          for (const r of results) {
+            const price = priceMap[r.yahooSymbol];
+            if (price) {
+              r.cmp = price.cmp;
+              r.change = price.change;
+              r.changePct = price.changePct;
+            }
+          }
+        } catch (e) {
+          console.error("Failed to fetch prices for search results:", e);
+        }
+      }
+
+      return new Response(
+        JSON.stringify({ results }),
+        { headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
 
     if (action === "quotes") {
       const yahooSymbols = [
@@ -203,7 +277,7 @@ serve(async (req) => {
     }
 
     return new Response(
-      JSON.stringify({ error: "Invalid action. Use 'quotes' or 'chart'." }),
+      JSON.stringify({ error: "Invalid action. Use 'search', 'quotes', or 'chart'." }),
       { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   } catch (e) {

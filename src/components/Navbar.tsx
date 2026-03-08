@@ -25,11 +25,12 @@ const Navbar = () => {
           </span>
         </Link>
 
-        <div className="hidden flex-1 justify-center lg:flex">
+        {/* Search bar — always visible */}
+        <div className="flex-1 flex justify-center">
           <GlobalSearch />
         </div>
 
-        <nav className="ml-auto flex items-center gap-0.5">
+        <nav className="flex shrink-0 items-center gap-0.5">
           {navItems.map(({ path, label, icon: Icon }) => {
             const active = location.pathname === path;
             return (

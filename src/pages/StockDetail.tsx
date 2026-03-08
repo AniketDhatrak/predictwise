@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { useParams, Link } from "react-router-dom";
-import { ArrowLeft, TrendingUp, TrendingDown, Shield, AlertTriangle, Zap, CheckCircle2, Wifi, WifiOff } from "lucide-react";
+import { ArrowLeft, TrendingUp, TrendingDown, Shield, AlertTriangle, Zap, CheckCircle2, Wifi, WifiOff, Loader2 } from "lucide-react";
 import Navbar from "@/components/Navbar";
 import SentimentBadge from "@/components/SentimentBadge";
 import AIStockInsight from "@/components/AIStockInsight";
@@ -8,7 +8,7 @@ import AIChatPanel from "@/components/AIChatPanel";
 import TradingViewChart from "@/components/TradingViewChart";
 import AIPredictionPanel from "@/components/AIPredictionPanel";
 import PredictionInsightCards from "@/components/PredictionInsightCards";
-import { allStocks, marketSentiment } from "@/data/mockData";
+import { allStocks, marketSentiment, type StockPick } from "@/data/mockData";
 import { useLiveQuotes, useLiveChart } from "@/hooks/useLiveStockData";
 import { useStockPrediction } from "@/hooks/useStockPrediction";
 import { isMarketClosed, getNextSessionLabel } from "@/lib/marketHolidays";
@@ -31,51 +31,106 @@ const ScoreBar = ({ label, value, max = 100 }: { label: string; value: number; m
   </div>
 );
 
+// Default stock template for dynamically searched stocks
+function makeDefaultStock(symbol: string): StockPick {
+  return {
+    id: symbol,
+    symbol,
+    name: symbol,
+    sector: "Unknown",
+    cmp: 0,
+    change: 0,
+    changePct: 0,
+    aiScore: 70,
+    riskLevel: "Medium",
+    expectedReturn1M: 0,
+    expectedReturn3M: 0,
+    expectedReturn1Y: 0,
+    holdingDuration: "N/A",
+    reasons: [],
+    fundamentals: { roe: 0, roce: 0, debtToEquity: 0, revenueGrowth: 0, profitGrowth: 0 },
+    technicals: { rsi: 50, ma20: 0, ma50: 0, ma200: 0, volumeBreakout: false },
+    sentimentScore: 50,
+  };
+}
+
 const StockDetail = () => {
   const { id } = useParams();
-  const stock = allStocks.find(s => s.id === id);
   const [predictionDays, setPredictionDays] = useState(1);
 
-  const { data: liveData, isError: isLiveError } = useLiveQuotes(stock ? [stock.symbol] : []);
-  const { data: liveChart } = useLiveChart(stock?.symbol || "", "3mo");
+  // Try to find stock in mock data by id OR symbol
+  const mockStock = allStocks.find(s => s.id === id || s.symbol === id);
+  const symbol = mockStock?.symbol || id || "";
 
-  const liveStock = liveData?.stocks?.[stock?.symbol || ""];
-  const displayCmp = liveStock?.cmp ?? stock?.cmp ?? 0;
-  const displayChange = liveStock?.change ?? stock?.change ?? 0;
-  const displayChangePct = liveStock?.changePct ?? stock?.changePct ?? 0;
+  // Always fetch live data for this symbol
+  const { data: liveData, isError: isLiveError, isLoading: isQuoteLoading } = useLiveQuotes(symbol ? [symbol] : []);
+  const { data: liveChart } = useLiveChart(symbol, "3mo");
+
+  const liveStock = liveData?.stocks?.[symbol];
   const isLive = !!liveStock;
+
+  // Build a stock object: prefer mock data if available, otherwise create from live data
+  const stock: StockPick = useMemo(() => {
+    const base = mockStock || makeDefaultStock(symbol);
+    if (liveStock) {
+      return {
+        ...base,
+        name: liveStock.name || base.name,
+        cmp: liveStock.cmp ?? base.cmp,
+        change: liveStock.change ?? base.change,
+        changePct: liveStock.changePct ?? base.changePct,
+        volume: liveStock.volume,
+        marketCapValue: liveStock.marketCap,
+        technicals: {
+          ...base.technicals,
+          ma50: liveStock.fiftyDayAvg || base.technicals.ma50,
+          ma200: liveStock.twoHundredDayAvg || base.technicals.ma200,
+        },
+      };
+    }
+    return base;
+  }, [mockStock, liveStock, symbol]);
+
+  const displayCmp = stock.cmp;
+  const displayChange = stock.change;
+  const displayChangePct = stock.changePct;
 
   const chartDataForPrediction = liveChart && liveChart.length > 0 ? liveChart : [];
 
-  const enrichedStock = stock ? {
-    ...stock,
-    cmp: displayCmp,
-    change: displayChange,
-    changePct: displayChangePct,
-  } : undefined;
-
-  const { data: prediction, isLoading: isPredLoading, isError: isPredError } = useStockPrediction(enrichedStock, chartDataForPrediction);
+  const { data: prediction, isLoading: isPredLoading, isError: isPredError } = useStockPrediction(
+    stock.cmp > 0 ? stock : undefined,
+    chartDataForPrediction
+  );
 
   const marketClosed = isMarketClosed();
   const nextSession = getNextSessionLabel();
 
-  if (!stock) {
+  // Loading state for dynamic stocks
+  if (!mockStock && isQuoteLoading) {
+    return (
+      <div className="min-h-screen bg-background">
+        <Navbar />
+        <div className="container flex items-center justify-center py-20">
+          <Loader2 className="h-8 w-8 animate-spin text-primary" />
+          <span className="ml-3 text-muted-foreground">Loading stock data...</span>
+        </div>
+      </div>
+    );
+  }
+
+  if (!mockStock && !liveStock && !isQuoteLoading) {
     return (
       <div className="min-h-screen bg-background">
         <Navbar />
         <div className="container py-20 text-center">
-          <p className="text-muted-foreground">Stock not found.</p>
+          <p className="text-muted-foreground">Could not load data for "{id}".</p>
           <Link to="/dashboard" className="mt-4 inline-block text-primary hover:underline">Back to Dashboard</Link>
         </div>
       </div>
     );
   }
 
-  const displayMa50 = liveStock?.fiftyDayAvg ?? stock.technicals.ma50;
-  const displayMa200 = liveStock?.twoHundredDayAvg ?? stock.technicals.ma200;
-
-  const Risk = riskConfig[stock.riskLevel];
-  const RiskIcon = Risk.icon;
+  const hasMockData = !!mockStock;
   const isPositive = displayChangePct >= 0;
 
   return (
@@ -101,7 +156,10 @@ const StockDetail = () => {
         <div className="mb-8 flex flex-wrap items-start justify-between gap-4">
           <div>
             <h1 className="text-3xl font-extrabold">{stock.symbol}</h1>
-            <p className="text-muted-foreground">{stock.name} · {stock.sector}</p>
+            <p className="text-muted-foreground">
+              {stock.name}
+              {stock.sector !== "Unknown" && ` · ${stock.sector}`}
+            </p>
           </div>
           <div className="text-right">
             <p className="text-3xl font-bold font-mono">₹{displayCmp.toLocaleString("en-IN", { maximumFractionDigits: 2 })}</p>
@@ -122,7 +180,6 @@ const StockDetail = () => {
             onPredictionDaysChange={setPredictionDays}
           />
 
-          {/* AI Prediction Insight Cards */}
           <PredictionInsightCards
             prediction={prediction}
             isLoading={isPredLoading}
@@ -135,35 +192,47 @@ const StockDetail = () => {
         <div className="grid gap-6 lg:grid-cols-[1fr_380px]">
           {/* Main content */}
           <div className="space-y-6">
-            {/* Expected Return Timeline */}
-            <div className="glass-card rounded-xl p-5">
-              <h3 className="mb-4 text-sm font-semibold uppercase tracking-wider text-muted-foreground">Expected Return Timeline</h3>
-              <div className="grid grid-cols-3 gap-4">
-                {[
-                  { label: "1 Month", val: stock.expectedReturn1M },
-                  { label: "3 Months", val: stock.expectedReturn3M },
-                  { label: "1 Year", val: stock.expectedReturn1Y },
-                ].map(({ label, val }) => (
-                  <div key={label} className="rounded-lg bg-muted/50 p-4 text-center">
-                    <p className="text-xs text-muted-foreground">{label}</p>
-                    <p className="mt-1 text-2xl font-bold text-bullish">+{val}%</p>
+            {hasMockData && (
+              <>
+                <div className="glass-card rounded-xl p-5">
+                  <h3 className="mb-4 text-sm font-semibold uppercase tracking-wider text-muted-foreground">Expected Return Timeline</h3>
+                  <div className="grid grid-cols-3 gap-4">
+                    {[
+                      { label: "1 Month", val: stock.expectedReturn1M },
+                      { label: "3 Months", val: stock.expectedReturn3M },
+                      { label: "1 Year", val: stock.expectedReturn1Y },
+                    ].map(({ label, val }) => (
+                      <div key={label} className="rounded-lg bg-muted/50 p-4 text-center">
+                        <p className="text-xs text-muted-foreground">{label}</p>
+                        <p className="mt-1 text-2xl font-bold text-bullish">+{val}%</p>
+                      </div>
+                    ))}
                   </div>
-                ))}
+                </div>
+
+                <AIStockInsight stock={stock} />
+
+                <div className="glass-card rounded-xl p-5">
+                  <h3 className="mb-4 text-sm font-semibold uppercase tracking-wider text-muted-foreground">Why This Stock?</h3>
+                  <ul className="space-y-2">
+                    {stock.reasons.map((r, i) => (
+                      <li key={i} className="flex items-start gap-2 text-sm">
+                        <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-primary" /> {r}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </>
+            )}
+
+            {!hasMockData && (
+              <div className="glass-card rounded-xl p-5 text-center">
+                <p className="text-sm text-muted-foreground">
+                  Detailed fundamentals and AI analysis will be available for stocks in our curated list.
+                  Chart and AI predictions are powered by live market data.
+                </p>
               </div>
-            </div>
-
-            <AIStockInsight stock={{ ...stock, cmp: displayCmp, change: displayChange, changePct: displayChangePct }} />
-
-            <div className="glass-card rounded-xl p-5">
-              <h3 className="mb-4 text-sm font-semibold uppercase tracking-wider text-muted-foreground">Why This Stock?</h3>
-              <ul className="space-y-2">
-                {stock.reasons.map((r, i) => (
-                  <li key={i} className="flex items-start gap-2 text-sm">
-                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-primary" /> {r}
-                  </li>
-                ))}
-              </ul>
-            </div>
+            )}
           </div>
 
           {/* Sidebar */}
@@ -175,73 +244,123 @@ const StockDetail = () => {
               currentPrice={displayCmp}
             />
 
-            <div className="glass-card rounded-xl p-5">
-              <h3 className="mb-4 text-sm font-semibold uppercase tracking-wider text-muted-foreground">AI Analysis</h3>
-              <div className="mb-4 flex items-center justify-between">
-                <span className="text-sm text-muted-foreground">AI Confidence</span>
-                <span className="text-2xl font-bold text-primary">{stock.aiScore}%</span>
-              </div>
-              <div className="mb-4 flex items-center justify-between">
-                <span className="text-sm text-muted-foreground">Risk Level</span>
-                <span className={`flex items-center gap-1 font-semibold ${Risk.className}`}>
-                  <RiskIcon className="h-4 w-4" /> {stock.riskLevel}
-                </span>
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="text-sm text-muted-foreground">Market Sentiment</span>
-                <SentimentBadge sentiment={marketSentiment} size="sm" />
-              </div>
-            </div>
-
-            <div className="glass-card rounded-xl p-5">
-              <h3 className="mb-4 text-sm font-semibold uppercase tracking-wider text-muted-foreground">Fundamentals</h3>
-              <div className="space-y-3">
-                <ScoreBar label="ROE" value={stock.fundamentals.roe} />
-                <ScoreBar label="ROCE" value={stock.fundamentals.roce} />
-                <ScoreBar label="Revenue Growth" value={stock.fundamentals.revenueGrowth} max={30} />
-                <ScoreBar label="Profit Growth" value={stock.fundamentals.profitGrowth} max={40} />
-                <div className="flex justify-between text-xs">
-                  <span className="text-muted-foreground">Debt/Equity</span>
-                  <span className="font-semibold font-mono">{stock.fundamentals.debtToEquity}</span>
-                </div>
-                {liveStock?.pe && (
-                  <div className="flex justify-between text-xs">
-                    <span className="text-muted-foreground">P/E Ratio <span className="text-primary">(Live)</span></span>
-                    <span className="font-semibold font-mono">{liveStock.pe.toFixed(1)}</span>
+            {hasMockData && (
+              <>
+                <div className="glass-card rounded-xl p-5">
+                  <h3 className="mb-4 text-sm font-semibold uppercase tracking-wider text-muted-foreground">AI Analysis</h3>
+                  <div className="mb-4 flex items-center justify-between">
+                    <span className="text-sm text-muted-foreground">AI Confidence</span>
+                    <span className="text-2xl font-bold text-primary">{stock.aiScore}%</span>
                   </div>
-                )}
-              </div>
-            </div>
+                  <div className="mb-4 flex items-center justify-between">
+                    <span className="text-sm text-muted-foreground">Risk Level</span>
+                    {(() => {
+                      const Risk = riskConfig[stock.riskLevel];
+                      const RiskIcon = Risk.icon;
+                      return (
+                        <span className={`flex items-center gap-1 font-semibold ${Risk.className}`}>
+                          <RiskIcon className="h-4 w-4" /> {stock.riskLevel}
+                        </span>
+                      );
+                    })()}
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm text-muted-foreground">Market Sentiment</span>
+                    <SentimentBadge sentiment={marketSentiment} size="sm" />
+                  </div>
+                </div>
 
-            <div className="glass-card rounded-xl p-5">
-              <h3 className="mb-4 text-sm font-semibold uppercase tracking-wider text-muted-foreground">Technicals</h3>
-              <div className="space-y-3">
-                <ScoreBar label="RSI" value={stock.technicals.rsi} />
-                <div className="flex justify-between text-xs">
-                  <span className="text-muted-foreground">20 DMA</span>
-                  <span className="font-semibold font-mono">₹{stock.technicals.ma20.toLocaleString("en-IN")}</span>
+                <div className="glass-card rounded-xl p-5">
+                  <h3 className="mb-4 text-sm font-semibold uppercase tracking-wider text-muted-foreground">Fundamentals</h3>
+                  <div className="space-y-3">
+                    <ScoreBar label="ROE" value={stock.fundamentals.roe} />
+                    <ScoreBar label="ROCE" value={stock.fundamentals.roce} />
+                    <ScoreBar label="Revenue Growth" value={stock.fundamentals.revenueGrowth} max={30} />
+                    <ScoreBar label="Profit Growth" value={stock.fundamentals.profitGrowth} max={40} />
+                    <div className="flex justify-between text-xs">
+                      <span className="text-muted-foreground">Debt/Equity</span>
+                      <span className="font-semibold font-mono">{stock.fundamentals.debtToEquity}</span>
+                    </div>
+                    {liveStock?.pe && (
+                      <div className="flex justify-between text-xs">
+                        <span className="text-muted-foreground">P/E Ratio <span className="text-primary">(Live)</span></span>
+                        <span className="font-semibold font-mono">{liveStock.pe.toFixed(1)}</span>
+                      </div>
+                    )}
+                  </div>
                 </div>
-                <div className="flex justify-between text-xs">
-                  <span className="text-muted-foreground">50 DMA {isLive && <span className="text-primary">(Live)</span>}</span>
-                  <span className="font-semibold font-mono">₹{displayMa50.toLocaleString("en-IN")}</span>
+
+                <div className="glass-card rounded-xl p-5">
+                  <h3 className="mb-4 text-sm font-semibold uppercase tracking-wider text-muted-foreground">Technicals</h3>
+                  <div className="space-y-3">
+                    <ScoreBar label="RSI" value={stock.technicals.rsi} />
+                    <div className="flex justify-between text-xs">
+                      <span className="text-muted-foreground">20 DMA</span>
+                      <span className="font-semibold font-mono">₹{stock.technicals.ma20.toLocaleString("en-IN")}</span>
+                    </div>
+                    <div className="flex justify-between text-xs">
+                      <span className="text-muted-foreground">50 DMA {isLive && <span className="text-primary">(Live)</span>}</span>
+                      <span className="font-semibold font-mono">₹{stock.technicals.ma50.toLocaleString("en-IN")}</span>
+                    </div>
+                    <div className="flex justify-between text-xs">
+                      <span className="text-muted-foreground">200 DMA {isLive && <span className="text-primary">(Live)</span>}</span>
+                      <span className="font-semibold font-mono">₹{stock.technicals.ma200.toLocaleString("en-IN")}</span>
+                    </div>
+                    <div className="flex justify-between text-xs">
+                      <span className="text-muted-foreground">Volume Breakout</span>
+                      <span className={`font-semibold ${stock.technicals.volumeBreakout ? "text-bullish" : "text-muted-foreground"}`}>
+                        {stock.technicals.volumeBreakout ? "Yes ✓" : "No"}
+                      </span>
+                    </div>
+                  </div>
                 </div>
-                <div className="flex justify-between text-xs">
-                  <span className="text-muted-foreground">200 DMA {isLive && <span className="text-primary">(Live)</span>}</span>
-                  <span className="font-semibold font-mono">₹{displayMa200.toLocaleString("en-IN")}</span>
-                </div>
-                <div className="flex justify-between text-xs">
-                  <span className="text-muted-foreground">Volume Breakout</span>
-                  <span className={`font-semibold ${stock.technicals.volumeBreakout ? "text-bullish" : "text-muted-foreground"}`}>
-                    {stock.technicals.volumeBreakout ? "Yes ✓" : "No"}
-                  </span>
+              </>
+            )}
+
+            {!hasMockData && liveStock && (
+              <div className="glass-card rounded-xl p-5">
+                <h3 className="mb-4 text-sm font-semibold uppercase tracking-wider text-muted-foreground">Live Market Data</h3>
+                <div className="space-y-3">
+                  {liveStock.volume && (
+                    <div className="flex justify-between text-xs">
+                      <span className="text-muted-foreground">Volume</span>
+                      <span className="font-semibold font-mono">{liveStock.volume.toLocaleString("en-IN")}</span>
+                    </div>
+                  )}
+                  {liveStock.marketCap && (
+                    <div className="flex justify-between text-xs">
+                      <span className="text-muted-foreground">Market Cap</span>
+                      <span className="font-semibold font-mono">₹{(liveStock.marketCap / 10000000).toLocaleString("en-IN", { maximumFractionDigits: 0 })} Cr</span>
+                    </div>
+                  )}
+                  {liveStock.pe && (
+                    <div className="flex justify-between text-xs">
+                      <span className="text-muted-foreground">P/E Ratio</span>
+                      <span className="font-semibold font-mono">{liveStock.pe.toFixed(1)}</span>
+                    </div>
+                  )}
+                  {liveStock.fiftyDayAvg && (
+                    <div className="flex justify-between text-xs">
+                      <span className="text-muted-foreground">50 DMA</span>
+                      <span className="font-semibold font-mono">₹{liveStock.fiftyDayAvg.toLocaleString("en-IN", { maximumFractionDigits: 2 })}</span>
+                    </div>
+                  )}
+                  {liveStock.twoHundredDayAvg && (
+                    <div className="flex justify-between text-xs">
+                      <span className="text-muted-foreground">200 DMA</span>
+                      <span className="font-semibold font-mono">₹{liveStock.twoHundredDayAvg.toLocaleString("en-IN", { maximumFractionDigits: 2 })}</span>
+                    </div>
+                  )}
                 </div>
               </div>
-            </div>
+            )}
 
-            <div className="glass-card rounded-xl p-5">
-              <h3 className="mb-4 text-sm font-semibold uppercase tracking-wider text-muted-foreground">Sentiment</h3>
-              <ScoreBar label="News Sentiment Score" value={stock.sentimentScore} />
-            </div>
+            {hasMockData && (
+              <div className="glass-card rounded-xl p-5">
+                <h3 className="mb-4 text-sm font-semibold uppercase tracking-wider text-muted-foreground">Sentiment</h3>
+                <ScoreBar label="News Sentiment Score" value={stock.sentimentScore} />
+              </div>
+            )}
           </div>
         </div>
       </div>
