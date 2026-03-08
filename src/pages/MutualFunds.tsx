@@ -1,4 +1,5 @@
 import { useState, useMemo } from "react";
+import { useNavigate } from "react-router-dom";
 import { TrendingUp, TrendingDown, Shield, AlertTriangle, Zap, Loader2, WifiOff } from "lucide-react";
 import Navbar from "@/components/Navbar";
 import MarketTicker from "@/components/MarketTicker";
