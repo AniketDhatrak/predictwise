@@ -255,6 +255,9 @@ const PortfolioPage = () => {
                 )}
               </>
             )}
+
+            {/* Investment Advisor */}
+            <InvestmentAdvisor portfolio={portfolioForAI} />
           </div>
         </div>
       </div>
