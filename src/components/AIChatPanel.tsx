@@ -72,7 +72,13 @@ const AIChatPanel = () => {
 
       {/* Messages */}
       <div ref={scrollRef} className="flex-1 overflow-y-auto p-4 space-y-4">
-        {messages.length === 0 && (
+        {isHistoryLoading && messages.length === 0 && (
+          <div className="rounded-xl bg-muted/50 p-4 text-sm text-muted-foreground">
+            Loading your previous chat...
+          </div>
+        )}
+
+        {!isHistoryLoading && messages.length === 0 && (
           <div className="space-y-4">
             <div className="rounded-xl bg-muted/50 p-4">
               <p className="mb-1 text-sm font-semibold">👋 Hello! I'm your AI Stock Analyst</p>
