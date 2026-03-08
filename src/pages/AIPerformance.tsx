@@ -87,7 +87,8 @@ function DashboardContent({ data }: { data: DashboardData }) {
         <StatCard icon={Activity} label="Avg Error" value={`${data.avgError.toFixed(2)}%`} color="text-neutral" />
       </div>
 
-      <div class4ame="grid gap-6 lg:gridName="grid gap-6 lg:grid-cols-[1fr_34 Prediction Results */}
+      <div className="grid gap-6 lg:grid-cols-[1fr_340px]">
+        {/* Daily Prediction Results */}
         <div className="glass-card rounded-xl p-5 space-y-4">
           <h3 className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-muted-foreground">
             <Clock className="h-4 w-4 text-primary" /> Recent Prediction Results
