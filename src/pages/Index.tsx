@@ -90,7 +90,7 @@ const Index = () => (
     {/* Footer */}
     <footer className="border-t border-border/50 py-8 text-center text-xs text-muted-foreground">
       <div className="container">
-        StockSense AI — For educational purposes only. Not financial advice. Data is simulated.
+        PredictWise AI — For educational purposes only. Not financial advice. Data is simulated.
       </div>
     </footer>
   </div>

@@ -163,8 +163,8 @@ const StockDetail = () => {
               {stock.sector !== "Unknown" && ` · ${stock.sector}`}
             </p>
           </div>
-          <div className="text-right">
-            <p className="text-3xl font-bold font-mono">₹{displayCmp.toLocaleString("en-IN", { maximumFractionDigits: 2 })}</p>
+          <div className="sm:text-right">
+            <p className="text-2xl font-bold font-mono sm:text-3xl">₹{displayCmp.toLocaleString("en-IN", { maximumFractionDigits: 2 })}</p>
             <p className={`flex items-center justify-end gap-1 text-sm font-semibold ${isPositive ? "text-bullish" : "text-bearish"}`}>
               {isPositive ? <TrendingUp className="h-4 w-4" /> : <TrendingDown className="h-4 w-4" />}
               {isPositive ? "+" : ""}{displayChange.toFixed(2)} ({isPositive ? "+" : ""}{displayChangePct.toFixed(2)}%)
