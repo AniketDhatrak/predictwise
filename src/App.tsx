@@ -32,6 +32,7 @@ const App = () => (
           <Route path="/ai-performance" element={<AIPerformance />} />
           <Route path="/ai-intelligence" element={<AIIntelligence />} />
           <Route path="/portfolio" element={<PortfolioPage />} />
+          <Route path="/sectors" element={<SectorAnalysis />} />
           <Route path="/screener" element={<Screener />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
