@@ -385,7 +385,7 @@ const MutualFundDetail = () => {
                 <div className="space-y-2">
                   {Object.entries(prediction.modelBreakdown).map(([modelName, model]: [string, any]) => {
                     const weight = prediction.ensembleWeights?.[modelName];
-                    const pctChange = nav > 0 ? ((model.predicted1Y - nav) / nav * 100) : 0;
+                    const pctChange = fund.nav > 0 ? ((model.predicted1Y - fund.nav) / fund.nav * 100) : 0;
                     return (
                       <div key={modelName} className="rounded-lg bg-muted/30 p-2.5">
                         <div className="flex items-center justify-between mb-1">
