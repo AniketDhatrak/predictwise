@@ -58,8 +58,7 @@ function DashboardContent({ data }: { data: DashboardData }) {
             <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">AI vs Market</h2>
             <span className="ml-auto text-[10px] text-muted-foreground">Latest evaluated prediction</span>
           </div>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3 sm:gap-6">
-            <div className="text-center">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3 sm: className="text-center">
               <p className="text-xs text-muted-foreground mb-1">AI Predicted</p>
               <p className="text-2xl font-bold font-mono">₹{data.aiVsMarket.predicted.toLocaleString("en-IN", { maximumFractionDigits: 2 })}</p>
               <p className="text-[10px] text-muted-foreground">{data.aiVsMarket.symbol}</p>
@@ -87,8 +86,7 @@ function DashboardContent({ data }: { data: DashboardData }) {
         <StatCard icon={Activity} label="Avg Error" value={`${data.avgError.toFixed(2)}%`} color="text-neutral" />
       </div>
 
-      <div class4ame="grid gap-6 lg:grid-cols-[1fr_380px]">
-        {/* Daily Prediction Results */}
+      <div class4ame="grid gap-6 lg:gridName="grid gap-6 lg:grid-cols-[1fr_34 Prediction Results */}
         <div className="glass-card rounded-xl p-5 space-y-4">
           <h3 className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-muted-foreground">
             <Clock className="h-4 w-4 text-primary" /> Recent Prediction Results
