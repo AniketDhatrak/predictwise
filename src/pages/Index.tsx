@@ -21,7 +21,7 @@ const Index = () => (
     <section className="container py-20 text-center">
       <div className="mx-auto max-w-3xl">
         <SentimentBadge sentiment={marketSentiment} size="lg" />
-        <h1 className="mt-6 text-4xl font-extrabold leading-tight tracking-tight sm:text-5xl lg:text-6xl">
+        <h1 className="mt-6 text-3xl font-extrabold leading-tight tracking-tight sm:text-4xl md:text-5xl lg:text-6xl">
           AI-Powered <span className="gradient-text">Indian Stock</span> Intelligence
         </h1>
         <p className="mt-4 text-lg text-muted-foreground">
