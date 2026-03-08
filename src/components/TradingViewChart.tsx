@@ -45,6 +45,7 @@ const TradingViewChart = ({
   const chartRef = useRef<IChartApi | null>(null);
   const priceSeriesRef = useRef<ISeriesApi<"Area"> | null>(null);
   const predSeriesRef = useRef<ISeriesApi<"Line"> | null>(null);
+  const histPredSeriesRef = useRef<ISeriesApi<"Line"> | null>(null);
   const volumeSeriesRef = useRef<ISeriesApi<"Histogram"> | null>(null);
 
   const [activeRange, setActiveRange] = useState("1d");
