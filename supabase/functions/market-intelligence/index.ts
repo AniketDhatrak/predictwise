@@ -263,6 +263,67 @@ Analyze: diversification score, risk exposure, sector concentration, volatility.
       };
     }
 
+    // ─── SECTOR ANALYSIS ───
+    else if (action === "sector_analysis") {
+      systemPrompt = "You are a sector-level market analyst for Indian stock markets. Analyze each sector's aggregate performance, momentum, and outlook using constituent stock data. Provide detailed sector-by-sector analysis with predictions.";
+      
+      const sectorStocks: Record<string, string[]> = {};
+      for (const s of (stocks || [])) {
+        if (!sectorStocks[s.sector]) sectorStocks[s.sector] = [];
+        sectorStocks[s.sector].push(s.symbol);
+      }
+
+      const sectorInfo = (marketData?.sectors || []).map((s: any) =>
+        `${s.name}: ${s.change > 0 ? '+' : ''}${s.change}% (${s.momentum}) — Stocks: ${(sectorStocks[s.name] || []).join(', ') || 'N/A'}`
+      ).join('\n');
+
+      userPrompt = `Analyze all Indian market sectors with aggregate predictions:
+
+Sector Data:
+${sectorInfo}
+
+Stock-Level Data:
+${stocksSummary}
+
+For each sector, provide: trend (Bullish/Neutral/Bearish), momentum strength, today's change, 1-month and 3-month outlook, top stocks, key drivers, risks, confidence score, and a brief summary.
+
+Also provide an overall market summary paragraph.`;
+
+      toolDef = {
+        name: "sector_analysis_results",
+        description: "Return sector-level analysis with predictions",
+        parameters: {
+          type: "object",
+          properties: {
+            overallSummary: { type: "string", description: "Overall market summary paragraph" },
+            sectors: {
+              type: "array",
+              items: {
+                type: "object",
+                properties: {
+                  sector: { type: "string" },
+                  trend: { type: "string", enum: ["Bullish", "Neutral", "Bearish"] },
+                  momentum: { type: "string", enum: ["Strong", "Moderate", "Weak"] },
+                  changeToday: { type: "number" },
+                  outlook1M: { type: "string" },
+                  outlook3M: { type: "string" },
+                  confidence: { type: "number" },
+                  topStocks: { type: "array", items: { type: "string" } },
+                  keyDrivers: { type: "array", items: { type: "string" } },
+                  risks: { type: "array", items: { type: "string" } },
+                  summary: { type: "string" },
+                },
+                required: ["sector", "trend", "momentum", "changeToday", "outlook1M", "outlook3M", "confidence", "topStocks", "keyDrivers", "risks", "summary"],
+                additionalProperties: false,
+              },
+            },
+          },
+          required: ["overallSummary", "sectors"],
+          additionalProperties: false,
+        },
+      };
+    }
+
     else {
       throw new Error(`Unknown action: ${action}`);
     }

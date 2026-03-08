@@ -12,6 +12,7 @@ import MutualFunds from "./pages/MutualFunds";
 import AIPerformance from "./pages/AIPerformance";
 import AIIntelligence from "./pages/AIIntelligence";
 import PortfolioPage from "./pages/PortfolioPage";
+import SectorAnalysis from "./pages/SectorAnalysis";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -31,6 +32,7 @@ const App = () => (
           <Route path="/ai-performance" element={<AIPerformance />} />
           <Route path="/ai-intelligence" element={<AIIntelligence />} />
           <Route path="/portfolio" element={<PortfolioPage />} />
+          <Route path="/sectors" element={<SectorAnalysis />} />
           <Route path="/screener" element={<Screener />} />
           <Route path="*" element={<NotFound />} />
         </Routes>

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { TrendingUp, BarChart3, LayoutDashboard, Landmark, ListFilter, Brain, Menu, X, Zap, PieChart } from "lucide-react";
+import { TrendingUp, BarChart3, LayoutDashboard, Landmark, ListFilter, Brain, Menu, X, Zap, PieChart, Activity } from "lucide-react";
 import GlobalSearch from "@/components/GlobalSearch";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 
@@ -8,11 +8,11 @@ const navItems = [
   { path: "/", label: "Home", icon: TrendingUp },
   { path: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { path: "/stocks", label: "Stocks", icon: BarChart3 },
+  { path: "/sectors", label: "Sectors", icon: Activity },
   { path: "/mutual-funds", label: "Funds", icon: Landmark },
   { path: "/ai-intelligence", label: "AI Intel", icon: Zap },
   { path: "/portfolio", label: "Portfolio", icon: PieChart },
   { path: "/ai-performance", label: "AI Stats", icon: Brain },
-  { path: "/screener", label: "Screener", icon: ListFilter },
 ];
 
 const Navbar = () => {
