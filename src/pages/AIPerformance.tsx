@@ -17,7 +17,7 @@ const AIPerformanceDashboard = () => {
       <div className="container py-8 space-y-8">
         {/* Header */}
         <div>
-          <h1 className="text-2xl font-extrabold flex items-center gap-3 sm:text-3xl">
+          <h1 className="text-2xl font-extrabold flex items-center gap-3 sm:text-3xl sm:text-3xl">
             <Brain className="h-8 w-8 text-primary" />
             AI Performance Dashboard
           </h1>
@@ -58,7 +58,7 @@ function DashboardContent({ data }: { data: DashboardData }) {
             <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">AI vs Market</h2>
             <span className="ml-auto text-[10px] text-muted-foreground">Latest evaluated prediction</span>
           </div>
-          <div className="grid grid-cols-3 gap-6">
+          <div className="gri1 gap-4 sm:grid-cols-3 sm:grid-cols-3 gap-6">
             <div className="text-center">
               <p className="text-xs text-muted-foreground mb-1">AI Predicted</p>
               <p className="text-2xl font-bold font-mono">₹{data.aiVsMarket.predicted.toLocaleString("en-IN", { maximumFractionDigits: 2 })}</p>
