@@ -82,7 +82,7 @@ const TradingViewChart = ({
   }, []);
 
   useEffect(() => {
-    if (!containerRef.current) return;
+    if (!containerRef.current || isLoading) return;
 
     const isDark = document.documentElement.classList.contains("dark");
 
