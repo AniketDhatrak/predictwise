@@ -1,5 +1,5 @@
 import { useRef, useEffect, useState, useCallback } from "react";
-import { createChart, ColorType, LineStyle, type IChartApi, type ISeriesApi } from "lightweight-charts";
+import { createChart, ColorType, LineStyle, AreaSeries, LineSeries, HistogramSeries, type IChartApi, type ISeriesApi } from "lightweight-charts";
 import { useLiveChart, type ChartPoint } from "@/hooks/useLiveStockData";
 import type { StockPrediction } from "@/hooks/useStockPrediction";
 
@@ -28,7 +28,6 @@ interface TradingViewChartProps {
 }
 
 function parseTime(dateStr: string): string {
-  // For intraday (contains T), return full timestamp
   if (dateStr.includes("T")) {
     return dateStr.slice(0, 10);
   }
@@ -53,7 +52,6 @@ const TradingViewChart = ({
 
   const chartData = liveChart && liveChart.length > 0 ? liveChart : [];
 
-  // Deduplicate chart data by date
   const deduplicateData = useCallback((data: { time: string; value: number }[]) => {
     const seen = new Map<string, { time: string; value: number }>();
     for (const point of data) {
@@ -81,13 +79,13 @@ const TradingViewChart = ({
       crosshair: {
         mode: 0,
         vertLine: {
-          color: isDark ? "hsl(174, 62%, 47%)" : "hsl(174, 62%, 47%)",
+          color: "hsl(174, 62%, 47%)",
           style: LineStyle.Dashed,
           width: 1,
           labelBackgroundColor: "hsl(174, 62%, 47%)",
         },
         horzLine: {
-          color: isDark ? "hsl(174, 62%, 47%)" : "hsl(174, 62%, 47%)",
+          color: "hsl(174, 62%, 47%)",
           style: LineStyle.Dashed,
           width: 1,
           labelBackgroundColor: "hsl(174, 62%, 47%)",
@@ -99,16 +97,13 @@ const TradingViewChart = ({
       },
       timeScale: {
         borderVisible: false,
-        timeVisible: activeRange === "1d",
-        secondsVisible: false,
       },
       handleScroll: { vertTouchDrag: false },
     });
 
     chartRef.current = chart;
 
-    // Price area series
-    const priceSeries = chart.addAreaSeries({
+    const priceSeries = chart.addSeries(AreaSeries, {
       lineColor: "hsl(174, 62%, 47%)",
       topColor: isDark ? "hsla(174, 62%, 47%, 0.2)" : "hsla(174, 62%, 47%, 0.15)",
       bottomColor: isDark ? "hsla(174, 62%, 47%, 0)" : "hsla(174, 62%, 47%, 0)",
@@ -124,8 +119,7 @@ const TradingViewChart = ({
     });
     priceSeriesRef.current = priceSeries;
 
-    // AI prediction line
-    const predSeries = chart.addLineSeries({
+    const predSeries = chart.addSeries(LineSeries, {
       color: "hsl(152, 69%, 45%)",
       lineWidth: 2,
       lineStyle: LineStyle.Dashed,
@@ -135,8 +129,7 @@ const TradingViewChart = ({
     });
     predSeriesRef.current = predSeries;
 
-    // Volume histogram
-    const volumeSeries = chart.addHistogramSeries({
+    const volumeSeries = chart.addSeries(HistogramSeries, {
       priceFormat: { type: "volume" },
       priceScaleId: "volume",
     });
@@ -162,13 +155,11 @@ const TradingViewChart = ({
     };
   }, [activeRange]);
 
-  // Update data when chart data changes
   useEffect(() => {
     if (!priceSeriesRef.current || !predSeriesRef.current || !volumeSeriesRef.current) return;
 
     const isDark = document.documentElement.classList.contains("dark");
 
-    // Price data
     const priceData = chartData.map((p) => ({
       time: parseTime(p.date),
       value: p.price,
@@ -177,7 +168,7 @@ const TradingViewChart = ({
     const dedupedPrice = deduplicateData(priceData);
     priceSeriesRef.current.setData(dedupedPrice as any);
 
-    // Fake volume data based on price variance
+    // Synthetic volume
     const volumeData = dedupedPrice.map((p, i) => {
       const prev = i > 0 ? dedupedPrice[i - 1].value : p.value;
       const change = p.value - prev;
@@ -195,7 +186,6 @@ const TradingViewChart = ({
     if (prediction?.futurePrices?.length) {
       const futurePricesSliced = prediction.futurePrices.slice(0, predictionDays);
 
-      // Bridge from last real price to prediction
       const bridgeData: { time: string; value: number }[] = [];
       if (dedupedPrice.length > 0) {
         const last = dedupedPrice[dedupedPrice.length - 1];
@@ -217,7 +207,6 @@ const TradingViewChart = ({
 
   return (
     <div className="glass-card rounded-xl p-5 space-y-4">
-      {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <h3 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
@@ -231,7 +220,6 @@ const TradingViewChart = ({
           )}
         </div>
 
-        {/* Time range selector */}
         <div className="flex gap-1">
           {RANGES.map((r) => (
             <button
@@ -249,10 +237,9 @@ const TradingViewChart = ({
         </div>
       </div>
 
-      {/* Prediction range */}
       {prediction && (
         <div className="flex items-center gap-3">
-          <span className="text-xs text-muted-foreground">AI Prediction Range:</span>
+          <span className="text-xs text-muted-foreground">AI Prediction:</span>
           <div className="flex gap-1">
             {PRED_RANGES.map((pr) => (
               <button
@@ -271,7 +258,6 @@ const TradingViewChart = ({
         </div>
       )}
 
-      {/* Chart */}
       {isLoading ? (
         <div className="flex h-[420px] items-center justify-center text-sm text-muted-foreground">
           <div className="flex items-center gap-2">
@@ -283,7 +269,6 @@ const TradingViewChart = ({
         <div ref={containerRef} className="h-[420px] w-full" />
       )}
 
-      {/* Legend */}
       <div className="flex items-center gap-6 text-xs text-muted-foreground">
         <span className="flex items-center gap-1.5">
           <span className="h-0.5 w-5 rounded bg-primary" /> Actual Price
