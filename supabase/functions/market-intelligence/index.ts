@@ -1,0 +1,321 @@
+import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers":
+    "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
+};
+
+serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
+
+  try {
+    const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
+    if (!LOVABLE_API_KEY) throw new Error("LOVABLE_API_KEY is not configured");
+
+    const body = await req.json();
+    const { action, stocks, portfolio, marketData } = body;
+
+    if (!action) throw new Error("Missing action parameter");
+
+    let systemPrompt = "";
+    let userPrompt = "";
+    let toolDef: any = null;
+
+    const stocksSummary = (stocks || []).map((s: any) =>
+      `${s.symbol}: ₹${s.cmp} (${s.changePct > 0 ? '+' : ''}${s.changePct?.toFixed(2)}%) RSI:${s.technicals?.rsi || 'N/A'} ROE:${s.fundamentals?.roe || 'N/A'}% Vol:${s.volume || 'N/A'} Sector:${s.sector}`
+    ).join('\n');
+
+    // ─── SWING TRADE SCANNER ───
+    if (action === "swing_scan") {
+      systemPrompt = "You are a professional swing trade scanner for Indian stock markets. Identify short-term trading opportunities based on technical momentum, volume breakouts, and price patterns. Be specific with target prices and stop losses.";
+      userPrompt = `Analyze these Indian stocks for swing trading opportunities (1-day to 1-month horizon):
+
+${stocksSummary}
+
+Market Context: NIFTY ${marketData?.niftyChange > 0 ? 'up' : 'down'} ${marketData?.niftyChangePct || 0}%
+
+Identify the top 5-8 best swing trade setups. For each, analyze momentum, volume, breakout patterns, RSI/MACD signals, and support/resistance.`;
+
+      toolDef = {
+        name: "swing_trade_results",
+        description: "Return swing trade opportunities",
+        parameters: {
+          type: "object",
+          properties: {
+            opportunities: {
+              type: "array",
+              items: {
+                type: "object",
+                properties: {
+                  symbol: { type: "string" },
+                  name: { type: "string" },
+                  currentPrice: { type: "number" },
+                  targetPrice: { type: "number" },
+                  stopLoss: { type: "number" },
+                  expectedMove: { type: "number", description: "Expected % move" },
+                  riskLevel: { type: "string", enum: ["Low", "Medium", "High"] },
+                  confidence: { type: "number" },
+                  timeframe: { type: "string", enum: ["1 day", "3 days", "1 week", "1 month"] },
+                  signal: { type: "string", enum: ["Strong Buy", "Buy", "Hold"] },
+                  reasoning: { type: "string" },
+                  keyIndicators: { type: "array", items: { type: "string" } },
+                },
+                required: ["symbol", "name", "currentPrice", "targetPrice", "stopLoss", "expectedMove", "riskLevel", "confidence", "timeframe", "signal", "reasoning", "keyIndicators"],
+                additionalProperties: false,
+              },
+            },
+            marketSummary: { type: "string" },
+          },
+          required: ["opportunities", "marketSummary"],
+          additionalProperties: false,
+        },
+      };
+    }
+
+    // ─── LONG-TERM COMPOUNDER FINDER ───
+    else if (action === "compounder_scan") {
+      systemPrompt = "You are a long-term value investment analyst specializing in Indian markets. Identify companies with strong compounding potential based on fundamentals, management quality, and growth trajectories.";
+      userPrompt = `Analyze these Indian stocks for long-term compounding potential (3-5 year horizon):
+
+${stocksSummary}
+
+Identify the top 5-8 best long-term compounders. Evaluate revenue growth consistency, ROE/ROCE trends, debt levels, promoter integrity, and sector tailwinds.`;
+
+      toolDef = {
+        name: "compounder_results",
+        description: "Return long-term compounder analysis",
+        parameters: {
+          type: "object",
+          properties: {
+            compounders: {
+              type: "array",
+              items: {
+                type: "object",
+                properties: {
+                  symbol: { type: "string" },
+                  name: { type: "string" },
+                  growthScore: { type: "number", description: "0-100 long-term growth score" },
+                  fundamentalStrength: { type: "number", description: "0-100" },
+                  estimatedCAGR: { type: "number", description: "Estimated 5-year CAGR %" },
+                  riskLevel: { type: "string", enum: ["Low", "Medium", "High"] },
+                  moatType: { type: "string", description: "Type of competitive moat" },
+                  reasoning: { type: "string" },
+                  strengths: { type: "array", items: { type: "string" } },
+                  risks: { type: "array", items: { type: "string" } },
+                },
+                required: ["symbol", "name", "growthScore", "fundamentalStrength", "estimatedCAGR", "riskLevel", "moatType", "reasoning", "strengths", "risks"],
+                additionalProperties: false,
+              },
+            },
+          },
+          required: ["compounders"],
+          additionalProperties: false,
+        },
+      };
+    }
+
+    // ─── ANOMALY DETECTION ───
+    else if (action === "anomaly_detect") {
+      systemPrompt = "You are a market surveillance AI for Indian stock markets. Detect unusual trading patterns that may indicate insider trading, pump-and-dump schemes, or market manipulation. Be analytical and evidence-based.";
+      userPrompt = `Analyze these Indian stocks for suspicious trading anomalies:
+
+${stocksSummary}
+
+Look for: abnormal volume spikes, sudden price movements without news, unusual derivative activity patterns, low-cap stocks with extreme moves, social media hype without fundamental basis. Flag any stocks showing manipulation risk.`;
+
+      toolDef = {
+        name: "anomaly_results",
+        description: "Return market anomaly detection results",
+        parameters: {
+          type: "object",
+          properties: {
+            anomalies: {
+              type: "array",
+              items: {
+                type: "object",
+                properties: {
+                  symbol: { type: "string" },
+                  name: { type: "string" },
+                  anomalyScore: { type: "number", description: "0-100 suspicion score" },
+                  anomalyType: { type: "string", enum: ["Volume Spike", "Price Manipulation", "Pump & Dump", "Insider Activity", "Unusual Pattern"] },
+                  volumeAnomaly: { type: "number", description: "Volume % above normal" },
+                  priceAnomaly: { type: "number", description: "Abnormal price move %" },
+                  riskLevel: { type: "string", enum: ["Low", "Medium", "High", "Critical"] },
+                  reasoning: { type: "string" },
+                  signals: { type: "array", items: { type: "string" } },
+                },
+                required: ["symbol", "name", "anomalyScore", "anomalyType", "volumeAnomaly", "priceAnomaly", "riskLevel", "reasoning", "signals"],
+                additionalProperties: false,
+              },
+            },
+            overallMarketHealth: { type: "string" },
+          },
+          required: ["anomalies", "overallMarketHealth"],
+          additionalProperties: false,
+        },
+      };
+    }
+
+    // ─── MARKET RISK / CRASH PREDICTOR ───
+    else if (action === "market_risk") {
+      systemPrompt = "You are a macro market risk analyst for Indian markets. Analyze systemic risk indicators, market breadth, volatility, and macro factors to assess overall market health and crash probability.";
+      userPrompt = `Analyze current Indian market conditions for systemic risk:
+
+Market Data:
+NIFTY: ${marketData?.niftyValue || 'N/A'} (${marketData?.niftyChangePct || 0}%)
+SENSEX: ${marketData?.sensexValue || 'N/A'} (${marketData?.sensexChangePct || 0}%)
+
+Stock Data (for breadth analysis):
+${stocksSummary}
+
+Sector Performance:
+${(marketData?.sectors || []).map((s: any) => `${s.name}: ${s.change > 0 ? '+' : ''}${s.change}% (${s.momentum})`).join('\n')}
+
+Analyze: market breadth, sector divergence, volatility patterns, valuation levels, macro risks (global rates, FII flows, rupee strength). Estimate crash probability.`;
+
+      toolDef = {
+        name: "market_risk_results",
+        description: "Return market risk assessment",
+        parameters: {
+          type: "object",
+          properties: {
+            riskLevel: { type: "string", enum: ["Low", "Moderate", "Elevated", "High", "Critical"] },
+            crashProbability: { type: "number", description: "0-100 crash probability for next 30 days" },
+            marketBias: { type: "string", enum: ["Strong Bullish", "Bullish", "Neutral", "Bearish", "Strong Bearish"] },
+            vixEstimate: { type: "number", description: "Estimated India VIX level" },
+            breadthScore: { type: "number", description: "Market breadth 0-100" },
+            summary: { type: "string" },
+            bullishFactors: { type: "array", items: { type: "string" } },
+            bearishFactors: { type: "array", items: { type: "string" } },
+            sectorAlerts: {
+              type: "array",
+              items: {
+                type: "object",
+                properties: {
+                  sector: { type: "string" },
+                  alert: { type: "string" },
+                  risk: { type: "string", enum: ["Low", "Medium", "High"] },
+                },
+                required: ["sector", "alert", "risk"],
+                additionalProperties: false,
+              },
+            },
+          },
+          required: ["riskLevel", "crashProbability", "marketBias", "vixEstimate", "breadthScore", "summary", "bullishFactors", "bearishFactors", "sectorAlerts"],
+          additionalProperties: false,
+        },
+      };
+    }
+
+    // ─── PORTFOLIO OPTIMIZER ───
+    else if (action === "optimize_portfolio") {
+      systemPrompt = "You are a portfolio optimization AI for Indian investors. Apply Modern Portfolio Theory, risk-adjusted return optimization, and sector diversification analysis. Provide actionable rebalancing recommendations.";
+      userPrompt = `Optimize this Indian stock portfolio:
+
+Holdings:
+${(portfolio || []).map((h: any) => `${h.symbol}: ${h.quantity} shares @ ₹${h.avgPrice} (Current: ₹${h.currentPrice || h.avgPrice})`).join('\n')}
+
+Analyze: diversification score, risk exposure, sector concentration, volatility. Recommend improvements using MPT principles.`;
+
+      toolDef = {
+        name: "portfolio_optimization",
+        description: "Return portfolio optimization analysis",
+        parameters: {
+          type: "object",
+          properties: {
+            diversificationScore: { type: "number", description: "0-100" },
+            riskScore: { type: "number", description: "0-100 portfolio risk" },
+            expectedReturn: { type: "number", description: "Expected annual return %" },
+            sharpeRatio: { type: "number" },
+            sectorAllocation: {
+              type: "array",
+              items: {
+                type: "object",
+                properties: {
+                  sector: { type: "string" },
+                  allocation: { type: "number" },
+                  recommendation: { type: "string", enum: ["Increase", "Maintain", "Reduce"] },
+                },
+                required: ["sector", "allocation", "recommendation"],
+                additionalProperties: false,
+              },
+            },
+            recommendations: {
+              type: "array",
+              items: {
+                type: "object",
+                properties: {
+                  action: { type: "string", enum: ["Buy", "Sell", "Reduce", "Add"] },
+                  symbol: { type: "string" },
+                  reason: { type: "string" },
+                  priority: { type: "string", enum: ["High", "Medium", "Low"] },
+                },
+                required: ["action", "symbol", "reason", "priority"],
+                additionalProperties: false,
+              },
+            },
+            summary: { type: "string" },
+          },
+          required: ["diversificationScore", "riskScore", "expectedReturn", "sharpeRatio", "sectorAllocation", "recommendations", "summary"],
+          additionalProperties: false,
+        },
+      };
+    }
+
+    else {
+      throw new Error(`Unknown action: ${action}`);
+    }
+
+    const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${LOVABLE_API_KEY}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        model: "google/gemini-3-flash-preview",
+        messages: [
+          { role: "system", content: systemPrompt },
+          { role: "user", content: userPrompt },
+        ],
+        tools: [{ type: "function", function: { name: toolDef.name, description: toolDef.description, parameters: toolDef.parameters } }],
+        tool_choice: { type: "function", function: { name: toolDef.name } },
+      }),
+    });
+
+    if (!response.ok) {
+      if (response.status === 429) {
+        return new Response(JSON.stringify({ error: "Rate limit exceeded, please try again later." }), {
+          status: 429, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+      if (response.status === 402) {
+        return new Response(JSON.stringify({ error: "Credits exhausted. Please add funds." }), {
+          status: 402, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+      const t = await response.text();
+      console.error("AI gateway error:", response.status, t);
+      throw new Error("AI service unavailable");
+    }
+
+    const result = await response.json();
+    const toolCall = result.choices?.[0]?.message?.tool_calls?.[0];
+    if (!toolCall?.function?.arguments) throw new Error("No result from AI");
+
+    const parsed = typeof toolCall.function.arguments === "string"
+      ? JSON.parse(toolCall.function.arguments)
+      : toolCall.function.arguments;
+
+    return new Response(JSON.stringify(parsed), {
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
+  } catch (e) {
+    console.error("market-intelligence error:", e);
+    return new Response(
+      JSON.stringify({ error: e instanceof Error ? e.message : "Unknown error" }),
+      { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+    );
+  }
+});
