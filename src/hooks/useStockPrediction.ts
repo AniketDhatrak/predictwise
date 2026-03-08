@@ -3,7 +3,16 @@ import type { StockPick } from "@/data/mockData";
 import type { ChartPoint } from "@/hooks/useLiveStockData";
 
 const PREDICT_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/stock-predict`;
+const LEARN_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/prediction-learn`;
 const AUTH_HEADER = `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`;
+
+export interface ModelPrediction {
+  predictedPrice: number;
+  predicted1W: number;
+  predicted1M: number;
+  predicted3M: number;
+  confidence: number;
+}
 
 export interface StockPrediction {
   predictedPrice: number;
@@ -17,6 +26,19 @@ export interface StockPrediction {
   reasoning: string;
   futurePrices: { date: string; price: number }[];
   historicalPredictions: { date: string; price: number }[];
+  // Ensemble fields
+  modelBreakdown?: Record<string, ModelPrediction>;
+  ensembleWeights?: Record<string, number>;
+  marketRegime?: string;
+}
+
+export interface PredictionMetrics {
+  avg_mae: number;
+  avg_rmse: number;
+  avg_mape: number;
+  best_model: string;
+  worst_model: string;
+  total_predictions: number;
 }
 
 async function fetchPrediction(
@@ -52,12 +74,36 @@ async function fetchPrediction(
   return data.prediction;
 }
 
+async function fetchMetrics(symbol: string): Promise<{ metrics: PredictionMetrics | null; weights: any[]; recentPredictions: any[] }> {
+  const resp = await fetch(LEARN_URL, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: AUTH_HEADER,
+    },
+    body: JSON.stringify({ action: "get_metrics", symbol }),
+  });
+
+  if (!resp.ok) return { metrics: null, weights: [], recentPredictions: [] };
+  return resp.json();
+}
+
 export function useStockPrediction(stock: StockPick | undefined, chartData: ChartPoint[]) {
   return useQuery({
     queryKey: ["stock-prediction", stock?.symbol],
     queryFn: () => fetchPrediction(stock!, chartData),
     enabled: !!stock && chartData.length > 0,
     staleTime: 5 * 60_000,
+    retry: 1,
+  });
+}
+
+export function usePredictionMetrics(symbol: string | undefined) {
+  return useQuery({
+    queryKey: ["prediction-metrics", symbol],
+    queryFn: () => fetchMetrics(symbol!),
+    enabled: !!symbol,
+    staleTime: 10 * 60_000,
     retry: 1,
   });
 }
