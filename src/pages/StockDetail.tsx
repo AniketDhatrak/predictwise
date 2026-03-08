@@ -246,6 +246,12 @@ const StockDetail = () => {
               currentPrice={displayCmp}
             />
 
+            {prediction?.modelBreakdown && (
+              <EnsembleBreakdown prediction={prediction} currentPrice={displayCmp} />
+            )}
+
+            <PredictionAccuracyPanel symbol={stock.symbol} />
+
             {hasMockData && (
               <>
                 <div className="glass-card rounded-xl p-5">
