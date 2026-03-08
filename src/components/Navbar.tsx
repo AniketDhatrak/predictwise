@@ -9,6 +9,7 @@ const navItems = [
   { path: "/mutual-funds", label: "Funds", icon: Landmark },
   { path: "/ai-performance", label: "AI Stats", icon: Brain },
   { path: "/screener", label: "Screener", icon: ListFilter },
+];
 
 const Navbar = () => {
   const location = useLocation();
