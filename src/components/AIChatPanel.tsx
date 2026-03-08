@@ -58,7 +58,7 @@ const AIChatPanel = () => {
       <div className="flex items-center justify-between border-b border-border bg-card px-4 py-3">
         <div className="flex items-center gap-2">
           <Sparkles className="h-5 w-5 text-primary" />
-          <span className="text-sm font-bold">StockSense AI Analyst</span>
+          <span className="text-sm font-bold">PredictWise AI Analyst</span>
         </div>
         <div className="flex items-center gap-1">
           <button onClick={clearChat} className="rounded-lg p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground" title="Clear chat">
