@@ -46,6 +46,18 @@ const AssetSearchDropdown = ({ onSelect, value, onChange }: Props) => {
   const wrapperRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
 
+  const stockSymbols = useMemo(() => allStocks.map((s) => s.symbol), []);
+  const { data: liveData } = useLiveQuotes(stockSymbols);
+
+  const allAssets: AssetSuggestion[] = useMemo(() => [
+    ...allStocks.map((s) => {
+      const live = liveData?.stocks?.[s.symbol];
+      return { symbol: s.symbol, name: s.name, price: live?.cmp ?? s.cmp, assetType: "Stock" as AssetType };
+    }),
+    ...etfs.map((e) => ({ symbol: e.symbol, name: e.name, price: e.cmp, assetType: "ETF" as AssetType })),
+    ...mutualFunds.map((f) => ({ symbol: f.name.replace(/\s+/g, "").substring(0, 10).toUpperCase(), name: f.name, price: f.nav, assetType: "MF" as AssetType })),
+  ], [liveData]);
+
   const filtered = useMemo(() => {
     if (!value.trim()) return [];
     const q = value.toLowerCase();
