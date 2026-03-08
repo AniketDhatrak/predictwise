@@ -26,7 +26,6 @@ export interface StockPrediction {
   reasoning: string;
   futurePrices: { date: string; price: number }[];
   historicalPredictions: { date: string; price: number }[];
-  // Ensemble fields
   modelBreakdown?: Record<string, ModelPrediction>;
   ensembleWeights?: Record<string, number>;
   marketRegime?: string;
@@ -41,50 +40,82 @@ export interface PredictionMetrics {
   total_predictions: number;
 }
 
-async function fetchPrediction(
-  stock: StockPick,
-  chartData: ChartPoint[]
-): Promise<StockPrediction> {
+export interface DailyResult {
+  symbol: string;
+  predictedPrice: number;
+  actualPrice: number;
+  accuracy: number;
+  error: number;
+  date: string;
+  signal: string;
+  confidence: number;
+}
+
+export interface LeaderboardEntry {
+  symbol: string;
+  accuracy: number;
+  predictions: number;
+  avgError: number;
+}
+
+export interface DashboardData {
+  totalPredictions: number;
+  evaluatedPredictions: number;
+  avgError: number;
+  overallAccuracy: number;
+  leaderboard: LeaderboardEntry[];
+  dailyResults: DailyResult[];
+  aiVsMarket: {
+    symbol: string;
+    predicted: number;
+    actual: number;
+    accuracy: number;
+    date: string;
+  } | null;
+}
+
+export interface MetricsResponse {
+  metrics: PredictionMetrics | null;
+  weights: any[];
+  recentPredictions: any[];
+  accuracyByPeriod: Record<string, number | null>;
+}
+
+async function fetchPrediction(stock: StockPick, chartData: ChartPoint[]): Promise<StockPrediction> {
   const resp = await fetch(PREDICT_URL, {
     method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: AUTH_HEADER,
-    },
+    headers: { "Content-Type": "application/json", Authorization: AUTH_HEADER },
     body: JSON.stringify({
-      symbol: stock.symbol,
-      name: stock.name,
-      sector: stock.sector,
-      cmp: stock.cmp,
-      change: stock.change,
-      changePct: stock.changePct,
-      fundamentals: stock.fundamentals,
-      technicals: stock.technicals,
-      sentimentScore: stock.sentimentScore,
-      chartData: chartData.slice(-30),
+      symbol: stock.symbol, name: stock.name, sector: stock.sector,
+      cmp: stock.cmp, change: stock.change, changePct: stock.changePct,
+      fundamentals: stock.fundamentals, technicals: stock.technicals,
+      sentimentScore: stock.sentimentScore, chartData: chartData.slice(-30),
     }),
   });
-
   if (!resp.ok) {
     const err = await resp.json().catch(() => ({ error: "Request failed" }));
     throw new Error(err.error || `Prediction failed: ${resp.status}`);
   }
-
-  const data = await resp.json();
-  return data.prediction;
+  return (await resp.json()).prediction;
 }
 
-async function fetchMetrics(symbol: string): Promise<{ metrics: PredictionMetrics | null; weights: any[]; recentPredictions: any[] }> {
+async function fetchMetrics(symbol: string): Promise<MetricsResponse> {
   const resp = await fetch(LEARN_URL, {
     method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: AUTH_HEADER,
-    },
+    headers: { "Content-Type": "application/json", Authorization: AUTH_HEADER },
     body: JSON.stringify({ action: "get_metrics", symbol }),
   });
+  if (!resp.ok) return { metrics: null, weights: [], recentPredictions: [], accuracyByPeriod: {} };
+  return resp.json();
+}
 
-  if (!resp.ok) return { metrics: null, weights: [], recentPredictions: [] };
+async function fetchDashboard(): Promise<DashboardData> {
+  const resp = await fetch(LEARN_URL, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: AUTH_HEADER },
+    body: JSON.stringify({ action: "dashboard" }),
+  });
+  if (!resp.ok) throw new Error("Failed to load dashboard");
   return resp.json();
 }
 
@@ -104,6 +135,15 @@ export function usePredictionMetrics(symbol: string | undefined) {
     queryFn: () => fetchMetrics(symbol!),
     enabled: !!symbol,
     staleTime: 10 * 60_000,
+    retry: 1,
+  });
+}
+
+export function useDashboardData() {
+  return useQuery({
+    queryKey: ["ai-dashboard"],
+    queryFn: fetchDashboard,
+    staleTime: 5 * 60_000,
     retry: 1,
   });
 }
