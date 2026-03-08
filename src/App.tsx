@@ -9,10 +9,7 @@ import StockDetail from "./pages/StockDetail";
 import Screener from "./pages/Screener";
 import AllStocks from "./pages/AllStocks";
 import MutualFunds from "./pages/MutualFunds";
-
-import NotFound from "./pages/NotFound";
-
-const queryClient = new QueryClient();
+st queryClient = new QueryClient();
 
 const App = () => (
   <QueryClientProvider client={queryClient}>
@@ -25,8 +22,7 @@ const App = () => (
           <Route path="/dashboard" element={<Dashboard />} />
           <Route path="/stocks" element={<AllStocks />} />
           <Route path="/mutual-funds" element={<MutualFunds />} />
-          <Route path="/commodities" element={<Commodities />} />
-          <Route path="/stock/:id" element={<StockDetail />} />
+          <Route path="/commodities" element={<CommoditiStockDetail />} />
           <Route path="/screener" element={<Screener />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
