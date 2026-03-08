@@ -1,0 +1,267 @@
+import { useState, useMemo } from "react";
+import { Plus, Trash2, Loader2, PieChart, Shield, TrendingUp, AlertTriangle, ArrowUpRight, ArrowDownRight } from "lucide-react";
+import Navbar from "@/components/Navbar";
+import AIChatPanel from "@/components/AIChatPanel";
+import { usePortfolioOptimizer } from "@/hooks/useMarketIntelligence";
+import { allStocks } from "@/data/mockData";
+import { useLiveQuotes } from "@/hooks/useLiveStockData";
+
+interface Holding {
+  symbol: string;
+  quantity: number;
+  avgPrice: number;
+}
+
+const PortfolioPage = () => {
+  const [holdings, setHoldings] = useState<Holding[]>(() => {
+    try {
+      const saved = localStorage.getItem("pw_portfolio");
+      return saved ? JSON.parse(saved) : [];
+    } catch { return []; }
+  });
+
+  const [newSymbol, setNewSymbol] = useState("");
+  const [newQty, setNewQty] = useState("");
+  const [newPrice, setNewPrice] = useState("");
+
+  const symbols = useMemo(() => holdings.map(h => h.symbol), [holdings]);
+  const { data: liveData } = useLiveQuotes(symbols.length > 0 ? symbols : []);
+
+  const portfolioForAI = useMemo(() => {
+    return holdings.map(h => ({
+      ...h,
+      currentPrice: liveData?.stocks?.[h.symbol]?.cmp || allStocks.find(s => s.symbol === h.symbol)?.cmp || h.avgPrice,
+    }));
+  }, [holdings, liveData]);
+
+  const { data: optimization, isLoading: isOptLoading, refetch } = usePortfolioOptimizer(portfolioForAI);
+
+  const saveHoldings = (h: Holding[]) => {
+    setHoldings(h);
+    localStorage.setItem("pw_portfolio", JSON.stringify(h));
+  };
+
+  const addHolding = () => {
+    const sym = newSymbol.trim().toUpperCase();
+    const qty = parseInt(newQty);
+    const price = parseFloat(newPrice);
+    if (!sym || !qty || !price) return;
+    saveHoldings([...holdings, { symbol: sym, quantity: qty, avgPrice: price }]);
+    setNewSymbol("");
+    setNewQty("");
+    setNewPrice("");
+  };
+
+  const removeHolding = (idx: number) => {
+    saveHoldings(holdings.filter((_, i) => i !== idx));
+  };
+
+  const totalInvested = portfolioForAI.reduce((s, h) => s + h.quantity * h.avgPrice, 0);
+  const totalCurrent = portfolioForAI.reduce((s, h) => s + h.quantity * h.currentPrice, 0);
+  const totalPnL = totalCurrent - totalInvested;
+  const totalPnLPct = totalInvested > 0 ? (totalPnL / totalInvested) * 100 : 0;
+
+  return (
+    <div className="min-h-screen bg-background">
+      <Navbar />
+      <div className="container py-8">
+        <div className="mb-6">
+          <h1 className="text-2xl font-extrabold sm:text-3xl">Portfolio Optimizer</h1>
+          <p className="text-muted-foreground text-sm mt-1">AI-powered portfolio analysis & rebalancing recommendations</p>
+        </div>
+
+        <div className="grid gap-6 lg:grid-cols-[1fr_380px]">
+          {/* Main */}
+          <div className="space-y-6">
+            {/* Add holding */}
+            <div className="glass-card rounded-xl p-5">
+              <h3 className="mb-3 text-sm font-semibold uppercase tracking-wider text-muted-foreground">Add Holding</h3>
+              <div className="flex flex-wrap gap-2">
+                <input
+                  value={newSymbol}
+                  onChange={(e) => setNewSymbol(e.target.value)}
+                  placeholder="Symbol (e.g. TCS)"
+                  className="flex-1 min-w-[120px] rounded-lg border border-border bg-muted/50 px-3 py-2 text-sm"
+                />
+                <input
+                  value={newQty}
+                  onChange={(e) => setNewQty(e.target.value)}
+                  placeholder="Qty"
+                  type="number"
+                  className="w-20 rounded-lg border border-border bg-muted/50 px-3 py-2 text-sm"
+                />
+                <input
+                  value={newPrice}
+                  onChange={(e) => setNewPrice(e.target.value)}
+                  placeholder="Avg Price"
+                  type="number"
+                  className="w-28 rounded-lg border border-border bg-muted/50 px-3 py-2 text-sm"
+                />
+                <button
+                  onClick={addHolding}
+                  className="flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90"
+                >
+                  <Plus className="h-3.5 w-3.5" /> Add
+                </button>
+              </div>
+            </div>
+
+            {/* Portfolio Summary */}
+            {holdings.length > 0 && (
+              <div className="glass-card rounded-xl p-5">
+                <div className="grid grid-cols-3 gap-4 mb-4">
+                  <div className="rounded-lg bg-muted/50 p-4 text-center">
+                    <p className="text-[10px] text-muted-foreground">Invested</p>
+                    <p className="text-lg font-bold font-mono">₹{totalInvested.toLocaleString("en-IN", { maximumFractionDigits: 0 })}</p>
+                  </div>
+                  <div className="rounded-lg bg-muted/50 p-4 text-center">
+                    <p className="text-[10px] text-muted-foreground">Current</p>
+                    <p className="text-lg font-bold font-mono">₹{totalCurrent.toLocaleString("en-IN", { maximumFractionDigits: 0 })}</p>
+                  </div>
+                  <div className="rounded-lg bg-muted/50 p-4 text-center">
+                    <p className="text-[10px] text-muted-foreground">P&L</p>
+                    <p className={`text-lg font-bold font-mono flex items-center justify-center gap-1 ${totalPnL >= 0 ? 'text-bullish' : 'text-bearish'}`}>
+                      {totalPnL >= 0 ? <ArrowUpRight className="h-4 w-4" /> : <ArrowDownRight className="h-4 w-4" />}
+                      {totalPnL >= 0 ? '+' : ''}₹{Math.abs(totalPnL).toLocaleString("en-IN", { maximumFractionDigits: 0 })}
+                      <span className="text-xs">({totalPnLPct >= 0 ? '+' : ''}{totalPnLPct.toFixed(1)}%)</span>
+                    </p>
+                  </div>
+                </div>
+
+                {/* Holdings list */}
+                <div className="space-y-1.5">
+                  {portfolioForAI.map((h, i) => {
+                    const pnl = (h.currentPrice - h.avgPrice) * h.quantity;
+                    const pnlPct = ((h.currentPrice - h.avgPrice) / h.avgPrice) * 100;
+                    const isUp = pnl >= 0;
+                    return (
+                      <div key={i} className="flex items-center justify-between rounded-md bg-muted/30 px-3 py-2">
+                        <div className="flex items-center gap-3">
+                          <button onClick={() => removeHolding(i)} className="text-muted-foreground hover:text-bearish">
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                          <div>
+                            <p className="text-sm font-bold">{h.symbol}</p>
+                            <p className="text-[10px] text-muted-foreground">{h.quantity} shares @ ₹{h.avgPrice}</p>
+                          </div>
+                        </div>
+                        <div className="text-right">
+                          <p className="text-sm font-mono">₹{(h.currentPrice * h.quantity).toLocaleString("en-IN", { maximumFractionDigits: 0 })}</p>
+                          <p className={`text-[10px] font-bold ${isUp ? 'text-bullish' : 'text-bearish'}`}>
+                            {isUp ? '+' : ''}{pnlPct.toFixed(1)}%
+                          </p>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {holdings.length === 0 && (
+              <div className="glass-card rounded-xl p-12 text-center">
+                <PieChart className="h-12 w-12 mx-auto text-muted-foreground/40 mb-3" />
+                <p className="text-muted-foreground">Add stocks to your portfolio to get AI-powered optimization</p>
+              </div>
+            )}
+          </div>
+
+          {/* Sidebar - AI Optimization */}
+          <div className="space-y-6">
+            {isOptLoading && holdings.length > 0 && (
+              <div className="glass-card rounded-xl p-5">
+                <div className="flex items-center gap-2 py-8 justify-center text-sm text-muted-foreground">
+                  <Loader2 className="h-4 w-4 animate-spin text-primary" />
+                  Optimizing portfolio...
+                </div>
+              </div>
+            )}
+
+            {optimization && (
+              <>
+                <div className="glass-card rounded-xl p-5 space-y-4">
+                  <h3 className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-muted-foreground">
+                    <Shield className="h-4 w-4 text-primary" /> AI Analysis
+                  </h3>
+
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="rounded-lg bg-muted/50 p-3 text-center">
+                      <p className="text-[10px] text-muted-foreground">Diversification</p>
+                      <p className="text-lg font-bold font-mono text-primary">{optimization.diversificationScore}/100</p>
+                    </div>
+                    <div className="rounded-lg bg-muted/50 p-3 text-center">
+                      <p className="text-[10px] text-muted-foreground">Risk Score</p>
+                      <p className={`text-lg font-bold font-mono ${optimization.riskScore < 40 ? 'text-bullish' : optimization.riskScore < 70 ? 'text-neutral' : 'text-bearish'}`}>
+                        {optimization.riskScore}/100
+                      </p>
+                    </div>
+                    <div className="rounded-lg bg-muted/50 p-3 text-center">
+                      <p className="text-[10px] text-muted-foreground">Expected Return</p>
+                      <p className="text-lg font-bold font-mono text-bullish">+{optimization.expectedReturn}%</p>
+                    </div>
+                    <div className="rounded-lg bg-muted/50 p-3 text-center">
+                      <p className="text-[10px] text-muted-foreground">Sharpe Ratio</p>
+                      <p className="text-lg font-bold font-mono">{optimization.sharpeRatio?.toFixed(2)}</p>
+                    </div>
+                  </div>
+
+                  <p className="text-xs text-foreground/80">{optimization.summary}</p>
+                </div>
+
+                {/* Sector Allocation */}
+                {optimization.sectorAllocation?.length > 0 && (
+                  <div className="glass-card rounded-xl p-5 space-y-3">
+                    <h3 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">Sector Allocation</h3>
+                    {optimization.sectorAllocation.map((sa: any, i: number) => (
+                      <div key={i} className="space-y-1">
+                        <div className="flex items-center justify-between text-xs">
+                          <span>{sa.sector}</span>
+                          <div className="flex items-center gap-2">
+                            <span className="font-mono font-bold">{sa.allocation}%</span>
+                            <span className={`text-[10px] font-bold ${
+                              sa.recommendation === 'Increase' ? 'text-bullish' : sa.recommendation === 'Reduce' ? 'text-bearish' : 'text-muted-foreground'
+                            }`}>{sa.recommendation}</span>
+                          </div>
+                        </div>
+                        <div className="h-1.5 rounded-full bg-muted">
+                          <div className="h-full rounded-full bg-primary/60" style={{ width: `${sa.allocation}%` }} />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {/* Recommendations */}
+                {optimization.recommendations?.length > 0 && (
+                  <div className="glass-card rounded-xl p-5 space-y-3">
+                    <h3 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">AI Recommendations</h3>
+                    {optimization.recommendations.map((rec: any, i: number) => {
+                      const actionColor = rec.action === "Buy" || rec.action === "Add" ? "text-bullish bg-bullish/10" : "text-bearish bg-bearish/10";
+                      return (
+                        <div key={i} className="rounded-lg border border-border/50 p-3">
+                          <div className="flex items-center justify-between mb-1">
+                            <div className="flex items-center gap-2">
+                              <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${actionColor}`}>{rec.action}</span>
+                              <span className="text-sm font-bold">{rec.symbol}</span>
+                            </div>
+                            <span className={`text-[10px] ${rec.priority === 'High' ? 'text-bearish' : 'text-muted-foreground'}`}>
+                              {rec.priority} priority
+                            </span>
+                          </div>
+                          <p className="text-[11px] text-foreground/80">{rec.reason}</p>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </>
+            )}
+          </div>
+        </div>
+      </div>
+      <AIChatPanel />
+    </div>
+  );
+};
+
+export default PortfolioPage;
