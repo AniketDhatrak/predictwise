@@ -184,7 +184,7 @@ const TradingViewChart = ({
       chart.remove();
       chartRef.current = null;
     };
-  }, [activeRange]);
+  }, [activeRange, isLoading]);
 
   useEffect(() => {
     if (!priceSeriesRef.current || !predSeriesRef.current || !histPredSeriesRef.current || !volumeSeriesRef.current) return;
