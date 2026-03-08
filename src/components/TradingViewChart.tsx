@@ -225,9 +225,53 @@ const TradingViewChart = ({
       histPredSeriesRef.current.setData([]);
     }
 
-    // AI future prediction overlay
+    // AI future prediction overlay — extrapolate beyond AI-provided points if needed
     if (prediction?.futurePrices?.length) {
-      const futurePricesSliced = prediction.futurePrices.slice(0, predictionDays);
+      const aiPrices = prediction.futurePrices;
+      let futurePricesToUse = aiPrices;
+
+      // If user wants more days than AI provided, extrapolate
+      if (predictionDays > aiPrices.length) {
+        futurePricesToUse = [...aiPrices];
+        const lastAI = aiPrices[aiPrices.length - 1];
+        const firstAI = aiPrices[0];
+        // Daily trend rate from AI's own projection
+        const aiDays = aiPrices.length;
+        const dailyTrendPct = aiDays > 1 ? (lastAI.price - firstAI.price) / (firstAI.price * aiDays) : 0;
+        // Dampen trend for longer horizons to stay realistic
+        const damping = Math.max(0.15, 1 - (predictionDays - aiDays) / (predictionDays * 2));
+        const dampedDailyPct = dailyTrendPct * damping;
+
+        // Add slight mean-reversion noise with seeded random
+        let rngState = symbol.charCodeAt(0) * 31 + predictionDays;
+        const nextRandom = () => {
+          rngState = (rngState * 16807) % 2147483647;
+          return (rngState / 2147483647) - 0.5;
+        };
+
+        let prevPrice = lastAI.price;
+        const lastDate = new Date(lastAI.date);
+        for (let i = 1; i <= predictionDays - aiDays; i++) {
+          const nextDate = new Date(lastDate);
+          nextDate.setDate(nextDate.getDate() + i);
+          // Skip weekends
+          if (nextDate.getDay() === 0 || nextDate.getDay() === 6) continue;
+          
+          const noise = nextRandom() * 0.008 * prevPrice;
+          const trendMove = prevPrice * dampedDailyPct;
+          // Slight mean-reversion toward long-term average
+          const longTermAvg = (firstAI.price + lastAI.price) / 2;
+          const meanRev = (longTermAvg - prevPrice) * 0.002;
+          
+          prevPrice = Math.round((prevPrice + trendMove + noise + meanRev) * 100) / 100;
+          futurePricesToUse.push({
+            date: nextDate.toISOString().slice(0, 10),
+            price: prevPrice,
+          });
+        }
+      }
+
+      const futurePricesSliced = futurePricesToUse.slice(0, predictionDays);
 
       const bridgeData: { time: string; value: number }[] = [];
       if (dedupedPrice.length > 0) {
