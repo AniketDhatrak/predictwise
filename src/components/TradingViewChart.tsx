@@ -193,7 +193,19 @@ const TradingViewChart = ({
     });
     volumeSeriesRef.current.setData(volumeData as any);
 
-    // AI prediction overlay
+    // Historical AI accuracy overlay
+    if (prediction?.historicalPredictions?.length) {
+      const histPredData = prediction.historicalPredictions.map((hp) => ({
+        time: parseTime(hp.date),
+        value: hp.price,
+      }));
+      const dedupedHistPred = deduplicateData(histPredData);
+      histPredSeriesRef.current.setData(dedupedHistPred as any);
+    } else {
+      histPredSeriesRef.current.setData([]);
+    }
+
+    // AI future prediction overlay
     if (prediction?.futurePrices?.length) {
       const futurePricesSliced = prediction.futurePrices.slice(0, predictionDays);
 
