@@ -4,6 +4,16 @@ import type { ChartPoint } from "@/hooks/useLiveStockData";
 const PREDICT_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/mf-predict`;
 const AUTH_HEADER = `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`;
 
+export interface MFModelPrediction {
+  predictedNav: number;
+  predicted1M: number;
+  predicted3M: number;
+  predicted6M: number;
+  predicted1Y: number;
+  predicted5Y: number;
+  confidence: number;
+}
+
 export interface MFPrediction {
   predictedNav: number;
   predicted1M: number;
@@ -22,6 +32,9 @@ export interface MFPrediction {
   expectedReturn1Y: number;
   expectedReturn5Y: number;
   futurePrices: { date: string; price: number }[];
+  modelBreakdown?: Record<string, MFModelPrediction>;
+  ensembleWeights?: Record<string, number>;
+  marketRegime?: string;
 }
 
 interface MFPredictInput {
