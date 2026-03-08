@@ -27,17 +27,17 @@ const Navbar = () => {
           <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-primary sm:h-9 sm:w-9">
             <BarChart3 className="h-3.5 w-3.5 text-primary-foreground sm:h-5 sm:w-5" />
           </div>
-          <span className="text-sm font-bold tracking-tight sm:text-lg">
+          <span className="hidden text-sm font-bold tracking-tight sm:inline sm:text-lg">
             Predict<span className="text-primary">Wise</span>
           </span>
         </Link>
 
-        {/* Search — hidden on small screens, visible on lg+ */}
-        <div className="hidden flex-1 justify-center lg:flex">
+        {/* Search — always visible between logo and nav/menu */}
+        <div className="flex-1 min-w-0 mx-1 sm:mx-3 lg:max-w-md">
           <GlobalSearch />
         </div>
 
-        {/* Desktop nav — scrollable on medium screens */}
+        {/* Desktop nav */}
         <nav className="hidden shrink-0 items-center gap-0.5 lg:flex">
           {navItems.map(({ path, label, icon: Icon }) => {
             const active = location.pathname === path;
@@ -59,7 +59,7 @@ const Navbar = () => {
         </nav>
 
         {/* Mobile/tablet hamburger */}
-        <div className="ml-auto flex items-center gap-2 lg:hidden">
+        <div className="flex shrink-0 items-center lg:hidden">
           <Sheet open={open} onOpenChange={setOpen}>
             <SheetTrigger asChild>
               <button className="rounded-lg p-2 text-muted-foreground hover:bg-muted hover:text-foreground">
@@ -75,11 +75,6 @@ const Navbar = () => {
                   Predict<span className="text-primary">Wise</span> AI
                 </SheetTitle>
               </SheetHeader>
-
-              {/* Mobile search */}
-              <div className="border-b border-border/50 px-4 py-3">
-                <GlobalSearch />
-              </div>
 
               <nav className="flex flex-col gap-1 p-4">
                 {navItems.map(({ path, label, icon: Icon }) => {
