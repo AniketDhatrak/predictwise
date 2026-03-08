@@ -3,7 +3,7 @@ import { MessageSquare, X, Send, Trash2, Sparkles } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import { useStockChat } from "@/hooks/useStockChat";
 import { Button } from "@/components/ui/button";
-import { ScrollArea } from "@/components/ui/scroll-area";
+
 
 const suggestedPrompts = [
   "Analyze TCS fundamentals",
