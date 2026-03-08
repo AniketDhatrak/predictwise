@@ -9,6 +9,7 @@ import StockDetail from "./pages/StockDetail";
 import Screener from "./pages/Screener";
 import AllStocks from "./pages/AllStocks";
 import MutualFunds from "./pages/MutualFunds";
+import AIPerformance from "./pages/AIPerformance";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -25,6 +26,7 @@ const App = () => (
           <Route path="/stocks" element={<AllStocks />} />
           <Route path="/mutual-funds" element={<MutualFunds />} />
           <Route path="/stock/:id" element={<StockDetail />} />
+          <Route path="/ai-performance" element={<AIPerformance />} />
           <Route path="/screener" element={<Screener />} />
           <Route path="*" element={<NotFound />} />
         </Routes>

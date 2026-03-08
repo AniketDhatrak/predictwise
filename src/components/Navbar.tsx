@@ -1,5 +1,5 @@
 import { Link, useLocation } from "react-router-dom";
-import { TrendingUp, BarChart3, LayoutDashboard, Landmark, ListFilter } from "lucide-react";
+import { TrendingUp, BarChart3, LayoutDashboard, Landmark, ListFilter, Brain } from "lucide-react";
 import GlobalSearch from "@/components/GlobalSearch";
 
 const navItems = [
@@ -7,6 +7,7 @@ const navItems = [
   { path: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { path: "/stocks", label: "Stocks", icon: BarChart3 },
   { path: "/mutual-funds", label: "Funds", icon: Landmark },
+  { path: "/ai-performance", label: "AI Stats", icon: Brain },
   { path: "/screener", label: "Screener", icon: ListFilter },
 ];
 
