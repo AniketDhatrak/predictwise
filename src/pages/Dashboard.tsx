@@ -20,7 +20,6 @@ const Dashboard = () => {
 
   const isLive = !!liveData && !isLiveError;
 
-  // Merge live data into mock stocks
   const enrichedPicks = useMemo(() => {
     if (!liveData?.stocks) return topPicks;
     return topPicks.map((stock) => {
@@ -46,65 +45,67 @@ const Dashboard = () => {
       <Navbar />
       <MarketTicker />
 
-      <div className="container py-8">
+      <div className="container px-4 py-6 sm:py-8">
         {/* Live indicator */}
         <div className="mb-4 flex items-center gap-2">
           {isLive ? (
-            <span className="flex items-center gap-1.5 rounded-full bg-bullish/10 px-3 py-1 text-xs font-medium text-bullish">
+            <span className="flex items-center gap-1.5 rounded-full bg-bullish/10 px-2.5 py-1 text-[10px] font-medium text-bullish sm:px-3 sm:text-xs">
               <Wifi className="h-3 w-3" />
-              Live Data (Yahoo Finance)
+              Live Data
             </span>
           ) : (
-            <span className="flex items-center gap-1.5 rounded-full bg-muted px-3 py-1 text-xs font-medium text-muted-foreground">
+            <span className="flex items-center gap-1.5 rounded-full bg-muted px-2.5 py-1 text-[10px] font-medium text-muted-foreground sm:px-3 sm:text-xs">
               <WifiOff className="h-3 w-3" />
-              {isLiveError ? "Live data unavailable — using mock" : "Loading live data..."}
+              {isLiveError ? "Mock data" : "Loading..."}
             </span>
           )}
         </div>
 
         {/* Market overview */}
-        <div className="mb-8 grid gap-4 sm:grid-cols-3">
-          <div className="glass-card rounded-xl p-5">
-            <p className="text-xs font-medium text-muted-foreground">Market Sentiment</p>
+        <div className="mb-6 grid gap-3 grid-cols-1 sm:mb-8 sm:grid-cols-3 sm:gap-4">
+          <div className="glass-card rounded-xl p-4 sm:p-5">
+            <p className="text-[10px] font-medium text-muted-foreground sm:text-xs">Market Sentiment</p>
             <div className="mt-2">
               <SentimentBadge sentiment={marketSentiment} size="md" />
             </div>
           </div>
-          <div className="glass-card rounded-xl p-5">
-            <p className="text-xs font-medium text-muted-foreground">NIFTY 50</p>
-            <p className="mt-1 text-2xl font-bold font-mono">{nVal.toLocaleString("en-IN", { maximumFractionDigits: 2 })}</p>
-            <p className={`text-sm font-semibold ${nChg >= 0 ? "text-bullish" : "text-bearish"}`}>
+          <div className="glass-card rounded-xl p-4 sm:p-5">
+            <p className="text-[10px] font-medium text-muted-foreground sm:text-xs">NIFTY 50</p>
+            <p className="mt-1 text-xl font-bold font-mono sm:text-2xl">{nVal.toLocaleString("en-IN", { maximumFractionDigits: 2 })}</p>
+            <p className={`text-xs font-semibold sm:text-sm ${nChg >= 0 ? "text-bullish" : "text-bearish"}`}>
               {nChg >= 0 ? "+" : ""}{nChg.toFixed(2)}%
             </p>
           </div>
-          <div className="glass-card rounded-xl p-5">
-            <p className="text-xs font-medium text-muted-foreground">SENSEX</p>
-            <p className="mt-1 text-2xl font-bold font-mono">{sVal.toLocaleString("en-IN", { maximumFractionDigits: 2 })}</p>
-            <p className={`text-sm font-semibold ${sChg >= 0 ? "text-bullish" : "text-bearish"}`}>
+          <div className="glass-card rounded-xl p-4 sm:p-5">
+            <p className="text-[10px] font-medium text-muted-foreground sm:text-xs">SENSEX</p>
+            <p className="mt-1 text-xl font-bold font-mono sm:text-2xl">{sVal.toLocaleString("en-IN", { maximumFractionDigits: 2 })}</p>
+            <p className={`text-xs font-semibold sm:text-sm ${sChg >= 0 ? "text-bullish" : "text-bearish"}`}>
               {sChg >= 0 ? "+" : ""}{sChg.toFixed(2)}%
             </p>
           </div>
         </div>
 
-        <div className="grid gap-8 lg:grid-cols-[1fr_320px]">
+        <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
           <div>
-            <div className="mb-6 flex flex-wrap items-center gap-2">
-              <h2 className="mr-4 text-xl font-bold">AI Recommended Stocks</h2>
-              {filters.map((f) => (
-                <button
-                  key={f}
-                  onClick={() => setActiveFilter(f)}
-                  className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
-                    activeFilter === f
-                      ? "bg-primary text-primary-foreground"
-                      : "bg-muted text-muted-foreground hover:text-foreground"
-                  }`}
-                >
-                  {f}
-                </button>
-              ))}
+            <div className="mb-4 flex flex-wrap items-center gap-2 sm:mb-6">
+              <h2 className="mr-2 text-lg font-bold sm:mr-4 sm:text-xl">AI Recommended</h2>
+              <div className="flex flex-wrap gap-1.5 sm:gap-2">
+                {filters.map((f) => (
+                  <button
+                    key={f}
+                    onClick={() => setActiveFilter(f)}
+                    className={`rounded-lg px-2.5 py-1 text-[10px] font-medium transition-colors sm:px-3 sm:py-1.5 sm:text-xs ${
+                      activeFilter === f
+                        ? "bg-primary text-primary-foreground"
+                        : "bg-muted text-muted-foreground hover:text-foreground"
+                    }`}
+                  >
+                    {f}
+                  </button>
+                ))}
+              </div>
             </div>
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid gap-3 sm:grid-cols-2 sm:gap-4">
               {filtered.map((stock) => (
                 <StockCard key={stock.id} stock={stock} />
               ))}
@@ -115,7 +116,7 @@ const Dashboard = () => {
               )}
             </div>
           </div>
-          <aside className="space-y-6">
+          <aside className="space-y-4 sm:space-y-6">
             <AIMarketSummary />
             <SectorHeatmap />
           </aside>

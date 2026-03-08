@@ -31,7 +31,6 @@ const Index = () => {
   const { data: liveData, isError: isLiveError } = useLiveQuotes(stockSymbols);
   const isLive = !!liveData && !isLiveError;
 
-  // Merge live data into picks
   const enrichedPicks = useMemo(() => {
     if (!liveData?.stocks) return topPicks;
     return topPicks.map((stock) => {
@@ -48,7 +47,6 @@ const Index = () => {
   const sVal = liveSensex?.value ?? sensexValue;
   const sChg = liveSensex?.changePct ?? sensexChange;
 
-  // AI Market Summary (auto-fetch on mount)
   const [summary, setSummary] = useState("");
   const [isSummaryLoading, setIsSummaryLoading] = useState(false);
   const [hasFetched, setHasFetched] = useState(false);
@@ -116,15 +114,11 @@ Weak sectors: ${sectors.filter(s => s.momentum === "Weak").map(s => `${s.name} $
     }
   }, [enrichedPicks, nVal, nChg, sVal, sChg]);
 
-  // Auto-fetch summary on mount
   useEffect(() => {
     if (!hasFetched) fetchSummary();
   }, [hasFetched, fetchSummary]);
 
-  // Sort by best performers
   const sortedPicks = [...enrichedPicks].sort((a, b) => b.aiScore - a.aiScore);
-
-  // Sector performance from live
   const advancers = enrichedPicks.filter(s => s.changePct > 0).length;
   const decliners = enrichedPicks.filter(s => s.changePct < 0).length;
 
@@ -134,34 +128,34 @@ Weak sectors: ${sectors.filter(s => s.momentum === "Weak").map(s => `${s.name} $
       <MarketTicker />
 
       {/* Hero */}
-      <section className="container py-16 sm:py-20">
+      <section className="container px-4 py-10 sm:py-16 lg:py-20">
         <div className="mx-auto max-w-4xl text-center">
-          <div className="flex items-center justify-center gap-3 mb-6">
+          <div className="flex items-center justify-center gap-2 sm:gap-3 mb-4 sm:mb-6">
             <SentimentBadge sentiment={marketSentiment} size="lg" />
             {isLive ? (
-              <span className="flex items-center gap-1.5 rounded-full bg-bullish/10 px-3 py-1 text-xs font-medium text-bullish">
+              <span className="flex items-center gap-1.5 rounded-full bg-bullish/10 px-2.5 py-1 text-[10px] font-medium text-bullish sm:px-3 sm:text-xs">
                 <Wifi className="h-3 w-3" /> Live
               </span>
             ) : (
-              <span className="flex items-center gap-1.5 rounded-full bg-muted px-3 py-1 text-xs font-medium text-muted-foreground">
+              <span className="flex items-center gap-1.5 rounded-full bg-muted px-2.5 py-1 text-[10px] font-medium text-muted-foreground sm:px-3 sm:text-xs">
                 <WifiOff className="h-3 w-3" /> {isLiveError ? "Mock data" : "Loading..."}
               </span>
             )}
           </div>
-          <h1 className="text-3xl font-extrabold leading-tight tracking-tight sm:text-4xl md:text-5xl lg:text-6xl">
+          <h1 className="text-2xl font-extrabold leading-tight tracking-tight sm:text-3xl md:text-4xl lg:text-5xl xl:text-6xl">
             AI-Powered <span className="gradient-text">Indian Stock</span> Intelligence
           </h1>
-          <p className="mt-4 text-lg text-muted-foreground max-w-2xl mx-auto">
-            8-model hybrid ensemble predictions · Swing trade scanning · Anomaly detection · Portfolio optimization — all powered by advanced AI.
+          <p className="mt-3 text-sm text-muted-foreground max-w-2xl mx-auto sm:mt-4 sm:text-base lg:text-lg">
+            8-model hybrid ensemble predictions · Swing trade scanning · Anomaly detection · Portfolio optimization
           </p>
-          <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
-            <Link to="/dashboard" className="inline-flex items-center gap-2 rounded-xl bg-primary px-6 py-3 font-semibold text-primary-foreground transition-all hover:opacity-90 glow-primary">
+          <div className="mt-6 flex flex-col items-center gap-3 sm:mt-8 sm:flex-row sm:justify-center sm:gap-4">
+            <Link to="/dashboard" className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground transition-all hover:opacity-90 glow-primary sm:w-auto">
               Open Dashboard <ArrowRight className="h-4 w-4" />
             </Link>
-            <Link to="/ai-intelligence" className="inline-flex items-center gap-2 rounded-xl border border-border bg-card px-6 py-3 font-semibold transition-all hover:bg-muted">
+            <Link to="/ai-intelligence" className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-border bg-card px-6 py-3 text-sm font-semibold transition-all hover:bg-muted sm:w-auto">
               <Zap className="h-4 w-4 text-primary" /> AI Intelligence Hub
             </Link>
-            <Link to="/portfolio" className="inline-flex items-center gap-2 rounded-xl border border-border bg-card px-6 py-3 font-semibold transition-all hover:bg-muted">
+            <Link to="/portfolio" className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-border bg-card px-6 py-3 text-sm font-semibold transition-all hover:bg-muted sm:w-auto">
               <PieChart className="h-4 w-4 text-primary" /> Portfolio Optimizer
             </Link>
           </div>
@@ -169,33 +163,33 @@ Weak sectors: ${sectors.filter(s => s.momentum === "Weak").map(s => `${s.name} $
       </section>
 
       {/* Live Market Overview */}
-      <section className="container pb-10">
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="glass-card rounded-xl p-5">
+      <section className="container px-4 pb-8 sm:pb-10">
+        <div className="grid gap-3 grid-cols-2 sm:gap-4 lg:grid-cols-4">
+          <div className="glass-card rounded-xl p-4 sm:p-5">
             <p className="text-[10px] font-medium text-muted-foreground uppercase tracking-wider">NIFTY 50</p>
-            <p className="mt-1 text-2xl font-bold font-mono">{nVal.toLocaleString("en-IN", { maximumFractionDigits: 2 })}</p>
-            <p className={`flex items-center gap-1 text-sm font-semibold ${nChg >= 0 ? "text-bullish" : "text-bearish"}`}>
-              {nChg >= 0 ? <ArrowUpRight className="h-3.5 w-3.5" /> : <ArrowDownRight className="h-3.5 w-3.5" />}
+            <p className="mt-1 text-lg font-bold font-mono sm:text-2xl">{nVal.toLocaleString("en-IN", { maximumFractionDigits: 2 })}</p>
+            <p className={`flex items-center gap-1 text-xs font-semibold sm:text-sm ${nChg >= 0 ? "text-bullish" : "text-bearish"}`}>
+              {nChg >= 0 ? <ArrowUpRight className="h-3 w-3 sm:h-3.5 sm:w-3.5" /> : <ArrowDownRight className="h-3 w-3 sm:h-3.5 sm:w-3.5" />}
               {nChg >= 0 ? "+" : ""}{nChg.toFixed(2)}%
             </p>
           </div>
-          <div className="glass-card rounded-xl p-5">
+          <div className="glass-card rounded-xl p-4 sm:p-5">
             <p className="text-[10px] font-medium text-muted-foreground uppercase tracking-wider">SENSEX</p>
-            <p className="mt-1 text-2xl font-bold font-mono">{sVal.toLocaleString("en-IN", { maximumFractionDigits: 2 })}</p>
-            <p className={`flex items-center gap-1 text-sm font-semibold ${sChg >= 0 ? "text-bullish" : "text-bearish"}`}>
-              {sChg >= 0 ? <ArrowUpRight className="h-3.5 w-3.5" /> : <ArrowDownRight className="h-3.5 w-3.5" />}
+            <p className="mt-1 text-lg font-bold font-mono sm:text-2xl">{sVal.toLocaleString("en-IN", { maximumFractionDigits: 2 })}</p>
+            <p className={`flex items-center gap-1 text-xs font-semibold sm:text-sm ${sChg >= 0 ? "text-bullish" : "text-bearish"}`}>
+              {sChg >= 0 ? <ArrowUpRight className="h-3 w-3 sm:h-3.5 sm:w-3.5" /> : <ArrowDownRight className="h-3 w-3 sm:h-3.5 sm:w-3.5" />}
               {sChg >= 0 ? "+" : ""}{sChg.toFixed(2)}%
             </p>
           </div>
-          <div className="glass-card rounded-xl p-5">
+          <div className="glass-card rounded-xl p-4 sm:p-5">
             <p className="text-[10px] font-medium text-muted-foreground uppercase tracking-wider">Market Breadth</p>
             <div className="mt-1 flex items-end gap-3">
               <div>
-                <span className="text-lg font-bold text-bullish">{advancers}</span>
+                <span className="text-base font-bold text-bullish sm:text-lg">{advancers}</span>
                 <span className="text-xs text-muted-foreground ml-1">▲</span>
               </div>
               <div>
-                <span className="text-lg font-bold text-bearish">{decliners}</span>
+                <span className="text-base font-bold text-bearish sm:text-lg">{decliners}</span>
                 <span className="text-xs text-muted-foreground ml-1">▼</span>
               </div>
             </div>
@@ -204,7 +198,7 @@ Weak sectors: ${sectors.filter(s => s.momentum === "Weak").map(s => `${s.name} $
               <div className="h-full bg-bearish rounded-r-full flex-1" />
             </div>
           </div>
-          <div className="glass-card rounded-xl p-5">
+          <div className="glass-card rounded-xl p-4 sm:p-5">
             <p className="text-[10px] font-medium text-muted-foreground uppercase tracking-wider">Market Sentiment</p>
             <div className="mt-2">
               <SentimentBadge sentiment={marketSentiment} size="md" />
@@ -214,10 +208,10 @@ Weak sectors: ${sectors.filter(s => s.momentum === "Weak").map(s => `${s.name} $
       </section>
 
       {/* AI Market Summary */}
-      <section className="container pb-10">
-        <div className="glass-card rounded-xl p-6">
+      <section className="container px-4 pb-8 sm:pb-10">
+        <div className="glass-card rounded-xl p-4 sm:p-6">
           <div className="flex items-center justify-between mb-3">
-            <h3 className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-muted-foreground">
+            <h3 className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground sm:text-sm">
               <Sparkles className="h-4 w-4 text-primary" /> AI Market Summary
             </h3>
             <button
@@ -226,7 +220,7 @@ Weak sectors: ${sectors.filter(s => s.momentum === "Weak").map(s => `${s.name} $
               className="flex items-center gap-1 rounded-lg px-2 py-1 text-xs text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-50"
             >
               <RefreshCw className={`h-3 w-3 ${isSummaryLoading ? "animate-spin" : ""}`} />
-              Refresh
+              <span className="hidden sm:inline">Refresh</span>
             </button>
           </div>
           {isSummaryLoading && !summary ? (
@@ -235,7 +229,7 @@ Weak sectors: ${sectors.filter(s => s.momentum === "Weak").map(s => `${s.name} $
               Analyzing live market data...
             </div>
           ) : summary ? (
-            <div className="prose prose-sm prose-invert max-w-none text-sm [&_p]:mb-1 [&_strong]:text-foreground">
+            <div className="prose prose-sm prose-invert max-w-none text-xs sm:text-sm [&_p]:mb-1 [&_strong]:text-foreground">
               <ReactMarkdown>{summary}</ReactMarkdown>
             </div>
           ) : null}
@@ -243,14 +237,14 @@ Weak sectors: ${sectors.filter(s => s.momentum === "Weak").map(s => `${s.name} $
       </section>
 
       {/* Sector Heatmap */}
-      <section className="container pb-10">
+      <section className="container px-4 pb-8 sm:pb-10">
         <div className="flex items-center justify-between mb-4">
-          <h2 className="text-xl font-bold">Sector Performance</h2>
-          <Link to="/sectors" className="text-sm font-medium text-primary hover:underline">
+          <h2 className="text-lg font-bold sm:text-xl">Sector Performance</h2>
+          <Link to="/sectors" className="text-xs font-medium text-primary hover:underline sm:text-sm">
             Detailed Analysis →
           </Link>
         </div>
-        <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-6 gap-2">
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
           {sectors.map((s) => {
             const bg = s.change > 1.5
               ? "bg-bullish/20 border-bullish/30 text-bullish"
@@ -260,10 +254,10 @@ Weak sectors: ${sectors.filter(s => s.momentum === "Weak").map(s => `${s.name} $
               ? "bg-neutral/10 border-neutral/20 text-neutral"
               : "bg-bearish/10 border-bearish/20 text-bearish";
             return (
-              <Link key={s.name} to="/sectors" className={`rounded-lg border p-3 text-center transition-all hover:scale-105 ${bg}`}>
-                <p className="text-xs font-semibold">{s.name}</p>
-                <p className="mt-1 text-sm font-bold font-mono">{s.change >= 0 ? "+" : ""}{s.change.toFixed(1)}%</p>
-                <p className="text-[9px] text-muted-foreground">{s.momentum}</p>
+              <Link key={s.name} to="/sectors" className={`rounded-lg border p-2.5 sm:p-3 text-center transition-all hover:scale-105 ${bg}`}>
+                <p className="text-[10px] font-semibold sm:text-xs">{s.name}</p>
+                <p className="mt-0.5 text-xs font-bold font-mono sm:mt-1 sm:text-sm">{s.change >= 0 ? "+" : ""}{s.change.toFixed(1)}%</p>
+                <p className="text-[8px] text-muted-foreground sm:text-[9px]">{s.momentum}</p>
               </Link>
             );
           })}
@@ -271,17 +265,17 @@ Weak sectors: ${sectors.filter(s => s.momentum === "Weak").map(s => `${s.name} $
       </section>
 
       {/* Top AI Picks */}
-      <section className="container pb-16">
-        <div className="mb-6 flex items-center justify-between">
+      <section className="container px-4 pb-12 sm:pb-16">
+        <div className="mb-4 flex items-center justify-between sm:mb-6">
           <div>
-            <h2 className="text-xl font-bold">Top AI Picks</h2>
-            <p className="text-xs text-muted-foreground">Highest AI confidence scores · Updated with {isLive ? "live" : "latest"} prices</p>
+            <h2 className="text-lg font-bold sm:text-xl">Top AI Picks</h2>
+            <p className="text-[10px] text-muted-foreground sm:text-xs">Highest AI confidence scores · Updated with {isLive ? "live" : "latest"} prices</p>
           </div>
-          <Link to="/dashboard" className="text-sm font-medium text-primary hover:underline">
+          <Link to="/dashboard" className="text-xs font-medium text-primary hover:underline sm:text-sm">
             View all →
           </Link>
         </div>
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
           {sortedPicks.slice(0, 6).map((stock) => (
             <StockCard key={stock.id} stock={stock} />
           ))}
@@ -290,17 +284,17 @@ Weak sectors: ${sectors.filter(s => s.momentum === "Weak").map(s => `${s.name} $
 
       {/* Features Grid */}
       <section className="border-t border-border/50 bg-muted/30">
-        <div className="container py-16">
-          <h2 className="mb-2 text-center text-2xl font-bold">AI-Powered Investment Intelligence</h2>
-          <p className="text-center text-sm text-muted-foreground mb-10">Everything you need for smarter investing decisions</p>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="container px-4 py-10 sm:py-16">
+          <h2 className="mb-2 text-center text-xl font-bold sm:text-2xl">AI-Powered Investment Intelligence</h2>
+          <p className="text-center text-xs text-muted-foreground mb-8 sm:text-sm sm:mb-10">Everything you need for smarter investing decisions</p>
+          <div className="grid gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
             {features.map(({ icon: Icon, title, desc, link }) => (
-              <Link key={title} to={link} className="glass-card rounded-xl p-6 transition-all hover:border-primary/30 hover:shadow-lg group">
-                <div className="mb-4 flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 group-hover:bg-primary/20 transition-colors">
-                  <Icon className="h-5 w-5 text-primary" />
+              <Link key={title} to={link} className="glass-card rounded-xl p-5 sm:p-6 transition-all hover:border-primary/30 hover:shadow-lg group">
+                <div className="mb-3 flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 group-hover:bg-primary/20 transition-colors sm:mb-4 sm:h-10 sm:w-10">
+                  <Icon className="h-4 w-4 text-primary sm:h-5 sm:w-5" />
                 </div>
-                <h3 className="mb-1.5 text-base font-bold">{title}</h3>
-                <p className="text-sm text-muted-foreground">{desc}</p>
+                <h3 className="mb-1 text-sm font-bold sm:mb-1.5 sm:text-base">{title}</h3>
+                <p className="text-xs text-muted-foreground sm:text-sm">{desc}</p>
               </Link>
             ))}
           </div>
@@ -308,8 +302,8 @@ Weak sectors: ${sectors.filter(s => s.momentum === "Weak").map(s => `${s.name} $
       </section>
 
       {/* Footer */}
-      <footer className="border-t border-border/50 py-8 text-center text-xs text-muted-foreground">
-        <div className="container">
+      <footer className="border-t border-border/50 py-6 text-center text-[10px] text-muted-foreground sm:py-8 sm:text-xs">
+        <div className="container px-4">
           PredictWise AI — AI-powered investment intelligence for Indian markets. Not financial advice.
         </div>
       </footer>

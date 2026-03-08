@@ -64,42 +64,42 @@ const PortfolioPage = () => {
   return (
     <div className="min-h-screen bg-background">
       <Navbar />
-      <div className="container py-8">
-        <div className="mb-6">
-          <h1 className="text-2xl font-extrabold sm:text-3xl">Portfolio Optimizer</h1>
-          <p className="text-muted-foreground text-sm mt-1">AI-powered portfolio analysis & rebalancing recommendations</p>
+      <div className="container px-4 py-6 sm:py-8">
+        <div className="mb-4 sm:mb-6">
+          <h1 className="text-xl font-extrabold sm:text-2xl lg:text-3xl">Portfolio Optimizer</h1>
+          <p className="text-muted-foreground text-xs mt-1 sm:text-sm">AI-powered portfolio analysis & rebalancing recommendations</p>
         </div>
 
         <div className="grid gap-6 lg:grid-cols-[1fr_380px]">
           {/* Main */}
-          <div className="space-y-6">
+          <div className="space-y-4 sm:space-y-6">
             {/* Add holding */}
-            <div className="glass-card rounded-xl p-5">
-              <h3 className="mb-3 text-sm font-semibold uppercase tracking-wider text-muted-foreground">Add Holding</h3>
-              <div className="flex flex-wrap gap-2">
+            <div className="glass-card rounded-xl p-4 sm:p-5">
+              <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground sm:text-sm">Add Holding</h3>
+              <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
                 <input
                   value={newSymbol}
                   onChange={(e) => setNewSymbol(e.target.value)}
                   placeholder="Symbol (e.g. TCS)"
-                  className="flex-1 min-w-[120px] rounded-lg border border-border bg-muted/50 px-3 py-2 text-sm"
+                  className="col-span-2 rounded-lg border border-border bg-muted/50 px-3 py-2 text-sm sm:flex-1 sm:min-w-[120px]"
                 />
                 <input
                   value={newQty}
                   onChange={(e) => setNewQty(e.target.value)}
                   placeholder="Qty"
                   type="number"
-                  className="w-20 rounded-lg border border-border bg-muted/50 px-3 py-2 text-sm"
+                  className="rounded-lg border border-border bg-muted/50 px-3 py-2 text-sm sm:w-20"
                 />
                 <input
                   value={newPrice}
                   onChange={(e) => setNewPrice(e.target.value)}
                   placeholder="Avg Price"
                   type="number"
-                  className="w-28 rounded-lg border border-border bg-muted/50 px-3 py-2 text-sm"
+                  className="rounded-lg border border-border bg-muted/50 px-3 py-2 text-sm sm:w-28"
                 />
                 <button
                   onClick={addHolding}
-                  className="flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90"
+                  className="col-span-2 flex items-center justify-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 sm:col-span-1"
                 >
                   <Plus className="h-3.5 w-3.5" /> Add
                 </button>
@@ -108,22 +108,22 @@ const PortfolioPage = () => {
 
             {/* Portfolio Summary */}
             {holdings.length > 0 && (
-              <div className="glass-card rounded-xl p-5">
-                <div className="grid grid-cols-3 gap-4 mb-4">
-                  <div className="rounded-lg bg-muted/50 p-4 text-center">
+              <div className="glass-card rounded-xl p-4 sm:p-5">
+                <div className="grid grid-cols-2 gap-3 mb-4 sm:grid-cols-3 sm:gap-4">
+                  <div className="rounded-lg bg-muted/50 p-3 text-center sm:p-4">
                     <p className="text-[10px] text-muted-foreground">Invested</p>
-                    <p className="text-lg font-bold font-mono">₹{totalInvested.toLocaleString("en-IN", { maximumFractionDigits: 0 })}</p>
+                    <p className="text-sm font-bold font-mono sm:text-lg">₹{totalInvested.toLocaleString("en-IN", { maximumFractionDigits: 0 })}</p>
                   </div>
-                  <div className="rounded-lg bg-muted/50 p-4 text-center">
+                  <div className="rounded-lg bg-muted/50 p-3 text-center sm:p-4">
                     <p className="text-[10px] text-muted-foreground">Current</p>
-                    <p className="text-lg font-bold font-mono">₹{totalCurrent.toLocaleString("en-IN", { maximumFractionDigits: 0 })}</p>
+                    <p className="text-sm font-bold font-mono sm:text-lg">₹{totalCurrent.toLocaleString("en-IN", { maximumFractionDigits: 0 })}</p>
                   </div>
-                  <div className="rounded-lg bg-muted/50 p-4 text-center">
+                  <div className="col-span-2 rounded-lg bg-muted/50 p-3 text-center sm:col-span-1 sm:p-4">
                     <p className="text-[10px] text-muted-foreground">P&L</p>
-                    <p className={`text-lg font-bold font-mono flex items-center justify-center gap-1 ${totalPnL >= 0 ? 'text-bullish' : 'text-bearish'}`}>
-                      {totalPnL >= 0 ? <ArrowUpRight className="h-4 w-4" /> : <ArrowDownRight className="h-4 w-4" />}
+                    <p className={`text-sm font-bold font-mono flex items-center justify-center gap-1 sm:text-lg ${totalPnL >= 0 ? 'text-bullish' : 'text-bearish'}`}>
+                      {totalPnL >= 0 ? <ArrowUpRight className="h-3.5 w-3.5 sm:h-4 sm:w-4" /> : <ArrowDownRight className="h-3.5 w-3.5 sm:h-4 sm:w-4" />}
                       {totalPnL >= 0 ? '+' : ''}₹{Math.abs(totalPnL).toLocaleString("en-IN", { maximumFractionDigits: 0 })}
-                      <span className="text-xs">({totalPnLPct >= 0 ? '+' : ''}{totalPnLPct.toFixed(1)}%)</span>
+                      <span className="text-[10px] sm:text-xs">({totalPnLPct >= 0 ? '+' : ''}{totalPnLPct.toFixed(1)}%)</span>
                     </p>
                   </div>
                 </div>
@@ -136,18 +136,18 @@ const PortfolioPage = () => {
                     const isUp = pnl >= 0;
                     return (
                       <div key={i} className="flex items-center justify-between rounded-md bg-muted/30 px-3 py-2">
-                        <div className="flex items-center gap-3">
-                          <button onClick={() => removeHolding(i)} className="text-muted-foreground hover:text-bearish">
+                        <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+                          <button onClick={() => removeHolding(i)} className="shrink-0 text-muted-foreground hover:text-bearish">
                             <Trash2 className="h-3.5 w-3.5" />
                           </button>
-                          <div>
-                            <p className="text-sm font-bold">{h.symbol}</p>
-                            <p className="text-[10px] text-muted-foreground">{h.quantity} shares @ ₹{h.avgPrice}</p>
+                          <div className="min-w-0">
+                            <p className="text-xs font-bold sm:text-sm">{h.symbol}</p>
+                            <p className="text-[9px] text-muted-foreground sm:text-[10px]">{h.quantity} shares @ ₹{h.avgPrice}</p>
                           </div>
                         </div>
-                        <div className="text-right">
-                          <p className="text-sm font-mono">₹{(h.currentPrice * h.quantity).toLocaleString("en-IN", { maximumFractionDigits: 0 })}</p>
-                          <p className={`text-[10px] font-bold ${isUp ? 'text-bullish' : 'text-bearish'}`}>
+                        <div className="text-right shrink-0">
+                          <p className="text-xs font-mono sm:text-sm">₹{(h.currentPrice * h.quantity).toLocaleString("en-IN", { maximumFractionDigits: 0 })}</p>
+                          <p className={`text-[9px] font-bold sm:text-[10px] ${isUp ? 'text-bullish' : 'text-bearish'}`}>
                             {isUp ? '+' : ''}{pnlPct.toFixed(1)}%
                           </p>
                         </div>
@@ -159,15 +159,15 @@ const PortfolioPage = () => {
             )}
 
             {holdings.length === 0 && (
-              <div className="glass-card rounded-xl p-12 text-center">
-                <PieChart className="h-12 w-12 mx-auto text-muted-foreground/40 mb-3" />
-                <p className="text-muted-foreground">Add stocks to your portfolio to get AI-powered optimization</p>
+              <div className="glass-card rounded-xl p-8 text-center sm:p-12">
+                <PieChart className="h-10 w-10 mx-auto text-muted-foreground/40 mb-3 sm:h-12 sm:w-12" />
+                <p className="text-xs text-muted-foreground sm:text-sm">Add stocks to your portfolio to get AI-powered optimization</p>
               </div>
             )}
           </div>
 
           {/* Sidebar - AI Optimization */}
-          <div className="space-y-6">
+          <div className="space-y-4 sm:space-y-6">
             {isOptLoading && holdings.length > 0 && (
               <div className="glass-card rounded-xl p-5">
                 <div className="flex items-center gap-2 py-8 justify-center text-sm text-muted-foreground">
@@ -179,46 +179,45 @@ const PortfolioPage = () => {
 
             {optimization && (
               <>
-                <div className="glass-card rounded-xl p-5 space-y-4">
-                  <h3 className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-muted-foreground">
+                <div className="glass-card rounded-xl p-4 space-y-4 sm:p-5">
+                  <h3 className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground sm:text-sm">
                     <Shield className="h-4 w-4 text-primary" /> AI Analysis
                   </h3>
 
-                  <div className="grid grid-cols-2 gap-3">
-                    <div className="rounded-lg bg-muted/50 p-3 text-center">
-                      <p className="text-[10px] text-muted-foreground">Diversification</p>
-                      <p className="text-lg font-bold font-mono text-primary">{optimization.diversificationScore}/100</p>
+                  <div className="grid grid-cols-2 gap-2 sm:gap-3">
+                    <div className="rounded-lg bg-muted/50 p-2.5 text-center sm:p-3">
+                      <p className="text-[9px] text-muted-foreground sm:text-[10px]">Diversification</p>
+                      <p className="text-base font-bold font-mono text-primary sm:text-lg">{optimization.diversificationScore}/100</p>
                     </div>
-                    <div className="rounded-lg bg-muted/50 p-3 text-center">
-                      <p className="text-[10px] text-muted-foreground">Risk Score</p>
-                      <p className={`text-lg font-bold font-mono ${optimization.riskScore < 40 ? 'text-bullish' : optimization.riskScore < 70 ? 'text-neutral' : 'text-bearish'}`}>
+                    <div className="rounded-lg bg-muted/50 p-2.5 text-center sm:p-3">
+                      <p className="text-[9px] text-muted-foreground sm:text-[10px]">Risk Score</p>
+                      <p className={`text-base font-bold font-mono sm:text-lg ${optimization.riskScore < 40 ? 'text-bullish' : optimization.riskScore < 70 ? 'text-neutral' : 'text-bearish'}`}>
                         {optimization.riskScore}/100
                       </p>
                     </div>
-                    <div className="rounded-lg bg-muted/50 p-3 text-center">
-                      <p className="text-[10px] text-muted-foreground">Expected Return</p>
-                      <p className="text-lg font-bold font-mono text-bullish">+{optimization.expectedReturn}%</p>
+                    <div className="rounded-lg bg-muted/50 p-2.5 text-center sm:p-3">
+                      <p className="text-[9px] text-muted-foreground sm:text-[10px]">Expected Return</p>
+                      <p className="text-base font-bold font-mono text-bullish sm:text-lg">+{optimization.expectedReturn}%</p>
                     </div>
-                    <div className="rounded-lg bg-muted/50 p-3 text-center">
-                      <p className="text-[10px] text-muted-foreground">Sharpe Ratio</p>
-                      <p className="text-lg font-bold font-mono">{optimization.sharpeRatio?.toFixed(2)}</p>
+                    <div className="rounded-lg bg-muted/50 p-2.5 text-center sm:p-3">
+                      <p className="text-[9px] text-muted-foreground sm:text-[10px]">Sharpe Ratio</p>
+                      <p className="text-base font-bold font-mono sm:text-lg">{optimization.sharpeRatio?.toFixed(2)}</p>
                     </div>
                   </div>
 
-                  <p className="text-xs text-foreground/80">{optimization.summary}</p>
+                  <p className="text-[11px] text-foreground/80 sm:text-xs">{optimization.summary}</p>
                 </div>
 
-                {/* Sector Allocation */}
                 {optimization.sectorAllocation?.length > 0 && (
-                  <div className="glass-card rounded-xl p-5 space-y-3">
-                    <h3 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">Sector Allocation</h3>
+                  <div className="glass-card rounded-xl p-4 space-y-3 sm:p-5">
+                    <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground sm:text-sm">Sector Allocation</h3>
                     {optimization.sectorAllocation.map((sa: any, i: number) => (
                       <div key={i} className="space-y-1">
-                        <div className="flex items-center justify-between text-xs">
+                        <div className="flex items-center justify-between text-[11px] sm:text-xs">
                           <span>{sa.sector}</span>
                           <div className="flex items-center gap-2">
                             <span className="font-mono font-bold">{sa.allocation}%</span>
-                            <span className={`text-[10px] font-bold ${
+                            <span className={`text-[9px] font-bold sm:text-[10px] ${
                               sa.recommendation === 'Increase' ? 'text-bullish' : sa.recommendation === 'Reduce' ? 'text-bearish' : 'text-muted-foreground'
                             }`}>{sa.recommendation}</span>
                           </div>
@@ -231,10 +230,9 @@ const PortfolioPage = () => {
                   </div>
                 )}
 
-                {/* Recommendations */}
                 {optimization.recommendations?.length > 0 && (
-                  <div className="glass-card rounded-xl p-5 space-y-3">
-                    <h3 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">AI Recommendations</h3>
+                  <div className="glass-card rounded-xl p-4 space-y-3 sm:p-5">
+                    <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground sm:text-sm">AI Recommendations</h3>
                     {optimization.recommendations.map((rec: any, i: number) => {
                       const actionColor = rec.action === "Buy" || rec.action === "Add" ? "text-bullish bg-bullish/10" : "text-bearish bg-bearish/10";
                       return (
@@ -242,13 +240,13 @@ const PortfolioPage = () => {
                           <div className="flex items-center justify-between mb-1">
                             <div className="flex items-center gap-2">
                               <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${actionColor}`}>{rec.action}</span>
-                              <span className="text-sm font-bold">{rec.symbol}</span>
+                              <span className="text-xs font-bold sm:text-sm">{rec.symbol}</span>
                             </div>
-                            <span className={`text-[10px] ${rec.priority === 'High' ? 'text-bearish' : 'text-muted-foreground'}`}>
+                            <span className={`text-[9px] sm:text-[10px] ${rec.priority === 'High' ? 'text-bearish' : 'text-muted-foreground'}`}>
                               {rec.priority} priority
                             </span>
                           </div>
-                          <p className="text-[11px] text-foreground/80">{rec.reason}</p>
+                          <p className="text-[10px] text-foreground/80 sm:text-[11px]">{rec.reason}</p>
                         </div>
                       );
                     })}

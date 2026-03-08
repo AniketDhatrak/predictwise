@@ -21,31 +21,31 @@ const Navbar = () => {
 
   return (
     <header className="sticky top-0 z-50 border-b border-border/50 bg-background/80 backdrop-blur-xl">
-      <div className="container flex h-14 items-center gap-3 sm:h-16">
+      <div className="container flex h-14 items-center gap-2 px-3 sm:h-16 sm:gap-3 sm:px-4 lg:px-8">
         {/* Logo */}
-        <Link to="/" className="flex shrink-0 items-center gap-2">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary sm:h-9 sm:w-9">
-            <BarChart3 className="h-4 w-4 text-primary-foreground sm:h-5 sm:w-5" />
+        <Link to="/" className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+          <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-primary sm:h-9 sm:w-9">
+            <BarChart3 className="h-3.5 w-3.5 text-primary-foreground sm:h-5 sm:w-5" />
           </div>
-          <span className="text-base font-bold tracking-tight sm:text-lg">
-            Predict<span className="text-primary">Wise</span> AI
+          <span className="text-sm font-bold tracking-tight sm:text-lg">
+            Predict<span className="text-primary">Wise</span>
           </span>
         </Link>
 
-        {/* Search — hidden on small screens, visible on md+ */}
-        <div className="hidden flex-1 justify-center md:flex">
+        {/* Search — hidden on small screens, visible on lg+ */}
+        <div className="hidden flex-1 justify-center lg:flex">
           <GlobalSearch />
         </div>
 
-        {/* Desktop nav */}
-        <nav className="hidden shrink-0 items-center gap-0.5 md:flex">
+        {/* Desktop nav — scrollable on medium screens */}
+        <nav className="hidden shrink-0 items-center gap-0.5 lg:flex">
           {navItems.map(({ path, label, icon: Icon }) => {
             const active = location.pathname === path;
             return (
               <Link
                 key={path}
                 to={path}
-                className={`flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-medium transition-colors ${
+                className={`flex items-center gap-1.5 rounded-lg px-2.5 py-2 text-xs font-medium whitespace-nowrap transition-colors ${
                   active
                     ? "bg-primary/10 text-primary"
                     : "text-muted-foreground hover:bg-muted hover:text-foreground"
@@ -58,8 +58,8 @@ const Navbar = () => {
           })}
         </nav>
 
-        {/* Mobile hamburger */}
-        <div className="ml-auto flex items-center gap-2 md:hidden">
+        {/* Mobile/tablet hamburger */}
+        <div className="ml-auto flex items-center gap-2 lg:hidden">
           <Sheet open={open} onOpenChange={setOpen}>
             <SheetTrigger asChild>
               <button className="rounded-lg p-2 text-muted-foreground hover:bg-muted hover:text-foreground">
@@ -77,7 +77,7 @@ const Navbar = () => {
               </SheetHeader>
 
               {/* Mobile search */}
-              <div className="border-b border-border/50 px-4 py-3 md:hidden">
+              <div className="border-b border-border/50 px-4 py-3">
                 <GlobalSearch />
               </div>
 
