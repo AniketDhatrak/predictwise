@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from "react";
-import { MessageSquare, X, Send, Trash2, Sparkles, ChevronUp } from "lucide-react";
+import { MessageSquare, X, Send, Trash2, Sparkles } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import { useStockChat } from "@/hooks/useStockChat";
 import { Button } from "@/components/ui/button";
