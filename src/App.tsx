@@ -29,6 +29,7 @@ const App = () => (
           <Route path="/dashboard" element={<Dashboard />} />
           <Route path="/stocks" element={<AllStocks />} />
           <Route path="/mutual-funds" element={<MutualFunds />} />
+          <Route path="/mutual-funds/:schemeCode" element={<MutualFundDetail />} />
           <Route path="/stock/:id" element={<StockDetail />} />
           <Route path="/ai-performance" element={<AIPerformance />} />
           <Route path="/ai-intelligence" element={<AIIntelligence />} />

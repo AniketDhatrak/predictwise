@@ -104,7 +104,7 @@ const MutualFunds = () => {
                   const R = riskConfig[f.riskLevel] || riskConfig.Medium;
                   const RIcon = R.icon;
                   return (
-                    <TableRow key={f.id}>
+                    <TableRow key={f.id} className="cursor-pointer hover:bg-muted/50 transition-colors" onClick={() => navigate(`/mutual-funds/${f.schemeCode}`)}>
                       <TableCell>
                         <p className="font-semibold text-xs sm:text-sm">{f.name}</p>
                         <p className="text-[10px] text-muted-foreground sm:text-xs">{f.fundHouse}</p>

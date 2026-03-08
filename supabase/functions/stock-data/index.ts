@@ -381,8 +381,44 @@ serve(async (req) => {
       return new Response(JSON.stringify({ funds: fundsWithReturns }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
 
+    if (action === "mf_chart") {
+      const schemeCode = body.schemeCode;
+      if (!schemeCode) {
+        return new Response(JSON.stringify({ error: "Missing schemeCode" }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      }
+      try {
+        const resp = await fetch(`https://api.mfapi.in/mf/${schemeCode}`, { headers: { "User-Agent": UA } });
+        if (!resp.ok) throw new Error(`mfapi returned ${resp.status}`);
+        const data = await resp.json();
+        const navHistory = (data.data || []).map((entry: any) => {
+          const parts = entry.date.split("-");
+          return { date: `${parts[2]}-${parts[1]}-${parts[0]}`, price: parseFloat(entry.nav) };
+        }).reverse(); // oldest first
+        
+        // Filter by range
+        const requestedRange = body.range || "1y";
+        const now = new Date();
+        let cutoff = new Date();
+        if (requestedRange === "1mo") cutoff.setMonth(now.getMonth() - 1);
+        else if (requestedRange === "3mo") cutoff.setMonth(now.getMonth() - 3);
+        else if (requestedRange === "6mo") cutoff.setMonth(now.getMonth() - 6);
+        else if (requestedRange === "1y") cutoff.setFullYear(now.getFullYear() - 1);
+        else if (requestedRange === "3y") cutoff.setFullYear(now.getFullYear() - 3);
+        else if (requestedRange === "5y") cutoff.setFullYear(now.getFullYear() - 5);
+        else cutoff = new Date("2000-01-01"); // max
+        
+        const cutoffStr = cutoff.toISOString().slice(0, 10);
+        const filtered = requestedRange === "max" ? navHistory : navHistory.filter((p: any) => p.date >= cutoffStr);
+        
+        return new Response(JSON.stringify({ chart: filtered }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      } catch (e) {
+        console.error("MF chart error:", e);
+        return new Response(JSON.stringify({ error: "Failed to fetch MF chart data" }), { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      }
+    }
+
     return new Response(
-      JSON.stringify({ error: "Invalid action. Use 'search', 'quotes', 'chart', 'market_stocks', or 'mutual_funds'." }),
+      JSON.stringify({ error: "Invalid action. Use 'search', 'quotes', 'chart', 'market_stocks', 'mutual_funds', or 'mf_chart'." }),
       { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   } catch (e) {
