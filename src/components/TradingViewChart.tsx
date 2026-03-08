@@ -82,7 +82,7 @@ const TradingViewChart = ({
   }, []);
 
   useEffect(() => {
-    if (!containerRef.current) return;
+    if (!containerRef.current || isLoading) return;
 
     const isDark = document.documentElement.classList.contains("dark");
 
@@ -184,7 +184,7 @@ const TradingViewChart = ({
       chart.remove();
       chartRef.current = null;
     };
-  }, [activeRange]);
+  }, [activeRange, isLoading]);
 
   useEffect(() => {
     if (!priceSeriesRef.current || !predSeriesRef.current || !histPredSeriesRef.current || !volumeSeriesRef.current) return;
