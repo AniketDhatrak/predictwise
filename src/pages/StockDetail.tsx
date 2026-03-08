@@ -1,14 +1,17 @@
+import { useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import { ArrowLeft, TrendingUp, TrendingDown, Shield, AlertTriangle, Zap, CheckCircle2, Wifi, WifiOff } from "lucide-react";
 import Navbar from "@/components/Navbar";
 import SentimentBadge from "@/components/SentimentBadge";
 import AIStockInsight from "@/components/AIStockInsight";
 import AIChatPanel from "@/components/AIChatPanel";
-import StockChart from "@/components/StockChart";
+import TradingViewChart from "@/components/TradingViewChart";
 import AIPredictionPanel from "@/components/AIPredictionPanel";
+import PredictionInsightCards from "@/components/PredictionInsightCards";
 import { allStocks, marketSentiment } from "@/data/mockData";
 import { useLiveQuotes, useLiveChart } from "@/hooks/useLiveStockData";
 import { useStockPrediction } from "@/hooks/useStockPrediction";
+import { isMarketClosed, getNextSessionLabel } from "@/lib/marketHolidays";
 
 const riskConfig = {
   Low: { icon: Shield, className: "text-bullish" },
@@ -31,11 +34,11 @@ const ScoreBar = ({ label, value, max = 100 }: { label: string; value: number; m
 const StockDetail = () => {
   const { id } = useParams();
   const stock = allStocks.find(s => s.id === id);
+  const [predictionDays, setPredictionDays] = useState(1);
 
   const { data: liveData, isError: isLiveError } = useLiveQuotes(stock ? [stock.symbol] : []);
   const { data: liveChart } = useLiveChart(stock?.symbol || "", "3mo");
 
-  // Merge live price data
   const liveStock = liveData?.stocks?.[stock?.symbol || ""];
   const displayCmp = liveStock?.cmp ?? stock?.cmp ?? 0;
   const displayChange = liveStock?.change ?? stock?.change ?? 0;
@@ -44,7 +47,6 @@ const StockDetail = () => {
 
   const chartDataForPrediction = liveChart && liveChart.length > 0 ? liveChart : [];
 
-  // Create enriched stock for prediction
   const enrichedStock = stock ? {
     ...stock,
     cmp: displayCmp,
@@ -53,6 +55,9 @@ const StockDetail = () => {
   } : undefined;
 
   const { data: prediction, isLoading: isPredLoading, isError: isPredError } = useStockPrediction(enrichedStock, chartDataForPrediction);
+
+  const marketClosed = isMarketClosed();
+  const nextSession = getNextSessionLabel();
 
   if (!stock) {
     return (
@@ -107,12 +112,29 @@ const StockDetail = () => {
           </div>
         </div>
 
+        {/* Chart + Insight Cards */}
+        <div className="space-y-6 mb-6">
+          <TradingViewChart
+            symbol={stock.symbol}
+            prediction={prediction}
+            currentPrice={displayCmp}
+            predictionDays={predictionDays}
+            onPredictionDaysChange={setPredictionDays}
+          />
+
+          {/* AI Prediction Insight Cards */}
+          <PredictionInsightCards
+            prediction={prediction}
+            isLoading={isPredLoading}
+            currentPrice={displayCmp}
+            isMarketClosed={marketClosed}
+            nextSessionLabel={nextSession}
+          />
+        </div>
+
         <div className="grid gap-6 lg:grid-cols-[1fr_380px]">
           {/* Main content */}
           <div className="space-y-6">
-            {/* Multi-timeframe chart with AI prediction overlay */}
-            <StockChart symbol={stock.symbol} prediction={prediction} currentPrice={displayCmp} />
-
             {/* Expected Return Timeline */}
             <div className="glass-card rounded-xl p-5">
               <h3 className="mb-4 text-sm font-semibold uppercase tracking-wider text-muted-foreground">Expected Return Timeline</h3>
@@ -146,7 +168,6 @@ const StockDetail = () => {
 
           {/* Sidebar */}
           <div className="space-y-6">
-            {/* AI Prediction Panel */}
             <AIPredictionPanel
               prediction={prediction}
               isLoading={isPredLoading}
