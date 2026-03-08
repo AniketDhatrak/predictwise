@@ -1,12 +1,14 @@
 import { useParams, Link } from "react-router-dom";
 import { ArrowLeft, TrendingUp, TrendingDown, Shield, AlertTriangle, Zap, CheckCircle2, Wifi, WifiOff } from "lucide-react";
-import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from "recharts";
 import Navbar from "@/components/Navbar";
 import SentimentBadge from "@/components/SentimentBadge";
 import AIStockInsight from "@/components/AIStockInsight";
 import AIChatPanel from "@/components/AIChatPanel";
-import { allStocks, priceHistory, marketSentiment } from "@/data/mockData";
+import StockChart from "@/components/StockChart";
+import AIPredictionPanel from "@/components/AIPredictionPanel";
+import { allStocks, marketSentiment } from "@/data/mockData";
 import { useLiveQuotes, useLiveChart } from "@/hooks/useLiveStockData";
+import { useStockPrediction } from "@/hooks/useStockPrediction";
 
 const riskConfig = {
   Low: { icon: Shield, className: "text-bullish" },
@@ -30,9 +32,27 @@ const StockDetail = () => {
   const { id } = useParams();
   const stock = allStocks.find(s => s.id === id);
 
-  // Fetch live data for this stock
   const { data: liveData, isError: isLiveError } = useLiveQuotes(stock ? [stock.symbol] : []);
   const { data: liveChart } = useLiveChart(stock?.symbol || "", "3mo");
+
+  // Merge live price data
+  const liveStock = liveData?.stocks?.[stock?.symbol || ""];
+  const displayCmp = liveStock?.cmp ?? stock?.cmp ?? 0;
+  const displayChange = liveStock?.change ?? stock?.change ?? 0;
+  const displayChangePct = liveStock?.changePct ?? stock?.changePct ?? 0;
+  const isLive = !!liveStock;
+
+  const chartDataForPrediction = liveChart && liveChart.length > 0 ? liveChart : [];
+
+  // Create enriched stock for prediction
+  const enrichedStock = stock ? {
+    ...stock,
+    cmp: displayCmp,
+    change: displayChange,
+    changePct: displayChangePct,
+  } : undefined;
+
+  const { data: prediction, isLoading: isPredLoading, isError: isPredError } = useStockPrediction(enrichedStock, chartDataForPrediction);
 
   if (!stock) {
     return (
@@ -46,17 +66,6 @@ const StockDetail = () => {
     );
   }
 
-  // Merge live price data
-  const liveStock = liveData?.stocks?.[stock.symbol];
-  const displayCmp = liveStock?.cmp ?? stock.cmp;
-  const displayChange = liveStock?.change ?? stock.change;
-  const displayChangePct = liveStock?.changePct ?? stock.changePct;
-  const isLive = !!liveStock;
-
-  // Use live chart or fallback to mock
-  const chartData = liveChart && liveChart.length > 0 ? liveChart : priceHistory;
-
-  // Merge live moving averages
   const displayMa50 = liveStock?.fiftyDayAvg ?? stock.technicals.ma50;
   const displayMa200 = liveStock?.twoHundredDayAvg ?? stock.technicals.ma200;
 
@@ -99,29 +108,10 @@ const StockDetail = () => {
         </div>
 
         <div className="grid gap-6 lg:grid-cols-[1fr_380px]">
-          {/* Chart */}
+          {/* Main content */}
           <div className="space-y-6">
-            <div className="glass-card rounded-xl p-5">
-              <h3 className="mb-4 text-sm font-semibold uppercase tracking-wider text-muted-foreground">
-                Price Chart (90 Days) {isLive && <span className="text-primary">· Live</span>}
-              </h3>
-              <ResponsiveContainer width="100%" height={320}>
-                <LineChart data={chartData}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="hsl(222 20% 16%)" />
-                  <XAxis dataKey="date" tick={{ fontSize: 10 }} tickFormatter={v => v.slice(5)} stroke="hsl(215 15% 55%)" />
-                  <YAxis tick={{ fontSize: 10 }} stroke="hsl(215 15% 55%)" domain={["auto", "auto"]} />
-                  <Tooltip
-                    contentStyle={{ background: "hsl(222 30% 10%)", border: "1px solid hsl(222 20% 16%)", borderRadius: 8, fontSize: 12 }}
-                    labelStyle={{ color: "hsl(215 15% 55%)" }}
-                    formatter={(value: number) => [`₹${value.toLocaleString("en-IN")}`, "Price"]}
-                  />
-                  <Line type="monotone" dataKey="price" stroke="hsl(174 62% 47%)" strokeWidth={2} dot={false} name="Price" />
-                  {!isLive && (
-                    <Line type="monotone" dataKey="predicted" stroke="hsl(152 69% 45%)" strokeWidth={2} strokeDasharray="5 5" dot={false} name="AI Predicted" />
-                  )}
-                </LineChart>
-              </ResponsiveContainer>
-            </div>
+            {/* Multi-timeframe chart with AI prediction overlay */}
+            <StockChart symbol={stock.symbol} prediction={prediction} currentPrice={displayCmp} />
 
             {/* Expected Return Timeline */}
             <div className="glass-card rounded-xl p-5">
@@ -140,25 +130,30 @@ const StockDetail = () => {
               </div>
             </div>
 
-            {/* AI Insight */}
             <AIStockInsight stock={{ ...stock, cmp: displayCmp, change: displayChange, changePct: displayChangePct }} />
 
-            {/* Why this stock */}
             <div className="glass-card rounded-xl p-5">
               <h3 className="mb-4 text-sm font-semibold uppercase tracking-wider text-muted-foreground">Why This Stock?</h3>
               <ul className="space-y-2">
                 {stock.reasons.map((r, i) => (
                   <li key={i} className="flex items-start gap-2 text-sm">
-                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
-                    {r}
+                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-primary" /> {r}
                   </li>
                 ))}
               </ul>
             </div>
           </div>
 
-          {/* Sidebar scores */}
+          {/* Sidebar */}
           <div className="space-y-6">
+            {/* AI Prediction Panel */}
+            <AIPredictionPanel
+              prediction={prediction}
+              isLoading={isPredLoading}
+              isError={isPredError}
+              currentPrice={displayCmp}
+            />
+
             <div className="glass-card rounded-xl p-5">
               <h3 className="mb-4 text-sm font-semibold uppercase tracking-wider text-muted-foreground">AI Analysis</h3>
               <div className="mb-4 flex items-center justify-between">
