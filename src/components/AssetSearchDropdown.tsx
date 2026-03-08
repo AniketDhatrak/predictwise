@@ -129,7 +129,7 @@ const AssetSearchDropdown = ({ onSelect, value, onChange }: Props) => {
       </div>
 
       {open && filtered.length > 0 && (
-        <div className="absolute z-50 mt-1 w-full rounded-lg border border-border bg-popover shadow-lg">
+        <div className="absolute z-[999] mt-1 w-full rounded-lg border border-border bg-popover shadow-lg">
           <ScrollArea className="max-h-[280px]">
             <div ref={listRef} className="p-1">
               {filtered.map((item, i) => (
