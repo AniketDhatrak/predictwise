@@ -22,6 +22,7 @@ const riskConfig = {
 };
 
 const MutualFunds = () => {
+  const navigate = useNavigate();
   const [category, setCategory] = useState("All");
   const [risk, setRisk] = useState("All");
   const [sortBy, setSortBy] = useState<string>("return1Y");
