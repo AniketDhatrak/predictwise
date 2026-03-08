@@ -9,7 +9,7 @@ import StockDetail from "./pages/StockDetail";
 import Screener from "./pages/Screener";
 import AllStocks from "./pages/AllStocks";
 import MutualFunds from "./pages/MutualFunds";
-import Commodities from "./pages/Commodities";
+
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
