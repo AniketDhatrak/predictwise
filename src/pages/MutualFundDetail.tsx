@@ -1,6 +1,6 @@
 import { useState, useMemo } from "react";
 import { useParams, Link } from "react-router-dom";
-import { ArrowLeft, TrendingUp, TrendingDown, Shield, AlertTriangle, Zap, Loader2, Target, Activity, BarChart3 } from "lucide-react";
+import { ArrowLeft, TrendingUp, TrendingDown, Shield, AlertTriangle, Zap, Loader2, Target, Activity, BarChart3, Brain } from "lucide-react";
 import Navbar from "@/components/Navbar";
 import { useMutualFunds, type LiveMutualFund } from "@/hooks/useLiveStockData";
 import { useMFChart } from "@/hooks/useMFChart";
@@ -361,6 +361,51 @@ const MutualFundDetail = () => {
                       <p className={`mt-1 text-lg font-bold sm:text-xl ${val >= 0 ? "text-bullish" : "text-bearish"}`}>{val >= 0 ? "+" : ""}{val?.toFixed(1)}%</p>
                     </div>
                   ))}
+                </div>
+              </div>
+            )}
+
+            {/* Ensemble Model Breakdown */}
+            {prediction?.modelBreakdown && (
+              <div className="glass-card rounded-xl p-4 sm:p-5">
+                <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground sm:mb-4 sm:text-sm flex items-center gap-2">
+                  <Brain className="h-3.5 w-3.5 text-primary" /> 8-Model Ensemble Breakdown
+                </h3>
+                {prediction.marketRegime && (
+                  <div className="mb-3 flex items-center gap-2">
+                    <span className="text-[10px] text-muted-foreground uppercase">Market Regime:</span>
+                    <span className={`rounded-md px-2 py-0.5 text-[10px] font-semibold ${
+                      prediction.marketRegime.includes("up") ? "bg-bullish/10 text-bullish" :
+                      prediction.marketRegime.includes("down") ? "bg-bearish/10 text-bearish" :
+                      prediction.marketRegime.includes("volatil") ? "bg-neutral/10 text-neutral" :
+                      "bg-muted text-muted-foreground"
+                    }`}>{prediction.marketRegime.replace(/_/g, " ").toUpperCase()}</span>
+                  </div>
+                )}
+                <div className="space-y-2">
+                  {Object.entries(prediction.modelBreakdown).map(([modelName, model]: [string, any]) => {
+                    const weight = prediction.ensembleWeights?.[modelName];
+                    const pctChange = fund.nav > 0 ? ((model.predicted1Y - fund.nav) / fund.nav * 100) : 0;
+                    return (
+                      <div key={modelName} className="rounded-lg bg-muted/30 p-2.5">
+                        <div className="flex items-center justify-between mb-1">
+                          <span className="text-[10px] font-medium text-foreground">{modelName.replace(/_/g, " ")}</span>
+                          {weight != null && (
+                            <span className="text-[9px] font-mono text-muted-foreground">{(weight * 100).toFixed(0)}% wt</span>
+                          )}
+                        </div>
+                        <div className="flex items-center justify-between text-[10px]">
+                          <span className="text-muted-foreground">1Y Target: <span className="font-mono font-semibold text-foreground">₹{model.predicted1Y?.toFixed(2)}</span></span>
+                          <span className={`font-mono font-semibold ${pctChange >= 0 ? "text-bullish" : "text-bearish"}`}>
+                            {pctChange >= 0 ? "+" : ""}{pctChange.toFixed(1)}%
+                          </span>
+                        </div>
+                        <div className="mt-1 h-1 w-full rounded-full bg-muted">
+                          <div className="h-1 rounded-full bg-primary/60" style={{ width: `${Math.min(model.confidence || 0, 100)}%` }} />
+                        </div>
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
             )}
