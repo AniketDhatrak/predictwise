@@ -1,6 +1,6 @@
 import { useState, useMemo } from "react";
 import { useParams, Link } from "react-router-dom";
-import { ArrowLeft, TrendingUp, TrendingDown, Shield, AlertTriangle, Zap, Loader2, Target, Activity, BarChart3 } from "lucide-react";
+import { ArrowLeft, TrendingUp, TrendingDown, Shield, AlertTriangle, Zap, Loader2, Target, Activity, BarChart3, Brain } from "lucide-react";
 import Navbar from "@/components/Navbar";
 import { useMutualFunds, type LiveMutualFund } from "@/hooks/useLiveStockData";
 import { useMFChart } from "@/hooks/useMFChart";
