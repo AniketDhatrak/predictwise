@@ -167,7 +167,7 @@ const TradingViewChart = ({
   }, [activeRange]);
 
   useEffect(() => {
-    if (!priceSeriesRef.current || !predSeriesRef.current || !volumeSeriesRef.current) return;
+    if (!priceSeriesRef.current || !predSeriesRef.current || !histPredSeriesRef.current || !volumeSeriesRef.current) return;
 
     const isDark = document.documentElement.classList.contains("dark");
 
