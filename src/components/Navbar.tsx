@@ -57,7 +57,7 @@ const Navbar = () => {
         </nav>
 
         {/* Mobile hamburger */}
-        <div className="ml-auto flex items-center gap-2 lg:hidden">
+        <div className="ml-auto flex items-center gap-2 md:hidden">
           <Sheet open={open} onOpenChange={setOpen}>
             <SheetTrigger asChild>
               <button className="rounded-lg p-2 text-muted-foreground hover:bg-muted hover:text-foreground">
