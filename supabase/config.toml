@@ -14,3 +14,6 @@ verify_jwt = false
 
 [functions.market-intelligence]
 verify_jwt = false
+
+[functions.intraday-predict]
+verify_jwt = false
