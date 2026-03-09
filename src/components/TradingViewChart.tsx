@@ -417,7 +417,25 @@ const TradingViewChart = ({
       {/* Controls row: prediction range + toggles */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          {prediction && (
+          {isIntraday && intradayPred && (
+            <div className="flex items-center gap-2">
+              <Clock className="h-3.5 w-3.5 text-bullish" />
+              <span className="text-xs text-muted-foreground">
+                AI Intraday: <span className={`font-semibold ${intradayPred.trend === "bullish" ? "text-bullish" : intradayPred.trend === "bearish" ? "text-bearish" : "text-foreground"}`}>
+                  {intradayPred.trend.charAt(0).toUpperCase() + intradayPred.trend.slice(1)}
+                </span>
+                {" · "}Confidence: <span className="font-semibold text-foreground">{intradayPred.confidence}%</span>
+                {" · "}Close: <span className="font-semibold text-foreground">₹{intradayPred.closingPrediction?.toLocaleString("en-IN")}</span>
+              </span>
+            </div>
+          )}
+          {isIntraday && isIntradayPredLoading && (
+            <div className="flex items-center gap-2 text-xs text-muted-foreground">
+              <div className="h-3 w-3 animate-spin rounded-full border border-primary border-t-transparent" />
+              Loading AI intraday prediction...
+            </div>
+          )}
+          {!isIntraday && prediction && (
             <>
               <span className="text-xs text-muted-foreground">AI Future:</span>
               <div className="flex gap-1">
@@ -439,25 +457,48 @@ const TradingViewChart = ({
           )}
         </div>
 
-        <div className="flex items-center gap-4">
-          <label className="flex items-center gap-2 text-xs text-muted-foreground cursor-pointer">
-            <Switch
-              checked={showHistoricalPred}
-              onCheckedChange={setShowHistoricalPred}
-              className="scale-75"
-            />
-            AI Backtest ({rangeLabel})
-          </label>
-          <label className="flex items-center gap-2 text-xs text-muted-foreground cursor-pointer">
-            <Switch
-              checked={showPerformance}
-              onCheckedChange={setShowPerformance}
-              className="scale-75"
-            />
-            <BarChart3 className="h-3 w-3" /> Stats
-          </label>
-        </div>
+        {!isIntraday && (
+          <div className="flex items-center gap-4">
+            <label className="flex items-center gap-2 text-xs text-muted-foreground cursor-pointer">
+              <Switch
+                checked={showHistoricalPred}
+                onCheckedChange={setShowHistoricalPred}
+                className="scale-75"
+              />
+              AI Backtest ({rangeLabel})
+            </label>
+            <label className="flex items-center gap-2 text-xs text-muted-foreground cursor-pointer">
+              <Switch
+                checked={showPerformance}
+                onCheckedChange={setShowPerformance}
+                className="scale-75"
+              />
+              <BarChart3 className="h-3 w-3" /> Stats
+            </label>
+          </div>
+        )}
       </div>
+
+      {/* Intraday AI Projection Table */}
+      {isIntraday && intradayPred?.predictions?.length && (
+        <div className="rounded-lg bg-muted/30 border border-border/40 p-3">
+          <div className="flex items-center gap-2 mb-2">
+            <Clock className="h-3.5 w-3.5 text-bullish" />
+            <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">AI Intraday Projection</span>
+            {intradayPred.summary && (
+              <span className="text-[10px] text-muted-foreground ml-auto italic">{intradayPred.summary}</span>
+            )}
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {intradayPred.predictions.map((pred) => (
+              <div key={pred.time} className="rounded-md bg-background/60 border border-border/30 px-2.5 py-1.5 text-center min-w-[70px]">
+                <p className="text-[10px] text-muted-foreground font-medium">{pred.time}</p>
+                <p className="text-xs font-bold font-mono text-foreground">₹{pred.price.toLocaleString("en-IN", { maximumFractionDigits: 2 })}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* Performance insights panel */}
       {showPerformance && backtested.length > 0 && (
