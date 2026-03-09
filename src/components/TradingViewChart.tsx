@@ -2,9 +2,11 @@ import { useRef, useEffect, useState, useCallback, useMemo } from "react";
 import { createChart, ColorType, LineStyle, AreaSeries, LineSeries, HistogramSeries, type IChartApi, type ISeriesApi } from "lightweight-charts";
 import { useLiveChart, type ChartPoint } from "@/hooks/useLiveStockData";
 import type { StockPrediction } from "@/hooks/useStockPrediction";
+import { useIntradayPrediction } from "@/hooks/useIntradayPrediction";
 import { generateBacktestedPredictions, calculatePerformance, type BacktestedPoint, type PredictionPerformance } from "@/lib/backtestPredictions";
 import { Switch } from "@/components/ui/switch";
-import { BarChart3, TrendingUp, Target, Activity } from "lucide-react";
+import { BarChart3, TrendingUp, Target, Activity, Clock } from "lucide-react";
+import { isMarketOpen } from "@/lib/marketHolidays";
 
 const RANGES = [
   { label: "1D", value: "1d" },
