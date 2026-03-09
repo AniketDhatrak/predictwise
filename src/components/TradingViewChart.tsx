@@ -66,8 +66,17 @@ const TradingViewChart = ({
   const [showHistoricalPred, setShowHistoricalPred] = useState(true);
   const [showPerformance, setShowPerformance] = useState(false);
   const { data: liveChart, isLoading } = useLiveChart(symbol, activeRange);
-
+  const isIntraday = activeRange === "1d";
   const chartData = liveChart && liveChart.length > 0 ? liveChart : [];
+
+  // Intraday AI prediction
+  const { data: intradayPred, isLoading: isIntradayPredLoading } = useIntradayPrediction(
+    symbol,
+    stockName || symbol,
+    stockSector || "",
+    chartData,
+    isIntraday && chartData.length >= 3,
+  );
 
   // Generate full-timeframe backtested predictions
   const backtested = useMemo(() => {
