@@ -2,9 +2,11 @@ import { useRef, useEffect, useState, useCallback, useMemo } from "react";
 import { createChart, ColorType, LineStyle, AreaSeries, LineSeries, HistogramSeries, type IChartApi, type ISeriesApi } from "lightweight-charts";
 import { useLiveChart, type ChartPoint } from "@/hooks/useLiveStockData";
 import type { StockPrediction } from "@/hooks/useStockPrediction";
+import { useIntradayPrediction } from "@/hooks/useIntradayPrediction";
 import { generateBacktestedPredictions, calculatePerformance, type BacktestedPoint, type PredictionPerformance } from "@/lib/backtestPredictions";
 import { Switch } from "@/components/ui/switch";
-import { BarChart3, TrendingUp, Target, Activity } from "lucide-react";
+import { BarChart3, TrendingUp, Target, Activity, Clock } from "lucide-react";
+import { isMarketOpen } from "@/lib/marketHolidays";
 
 const RANGES = [
   { label: "1D", value: "1d" },
@@ -29,21 +31,39 @@ const PRED_RANGES = [
 
 interface TradingViewChartProps {
   symbol: string;
+  stockName?: string;
+  stockSector?: string;
   prediction?: StockPrediction | null;
   currentPrice: number;
   predictionDays: number;
   onPredictionDaysChange: (days: number) => void;
 }
 
-function parseTime(dateStr: string): string {
+function parseTime(dateStr: string, isIntraday: boolean): string | number {
+  if (isIntraday && dateStr.includes("T")) {
+    // For intraday, return Unix timestamp for proper time display
+    const d = new Date(dateStr + (dateStr.endsWith("Z") ? "" : ":00+05:30"));
+    return Math.floor(d.getTime() / 1000);
+  }
   if (dateStr.includes("T")) {
     return dateStr.slice(0, 10);
   }
   return dateStr;
 }
 
+function timeStrToUnix(timeStr: string): number {
+  // Convert "HH:MM" to today's Unix timestamp in IST
+  const today = new Date();
+  const [h, m] = timeStr.split(":").map(Number);
+  // Create date in IST
+  const ist = new Date(today.toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" }) + `T${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:00+05:30`);
+  return Math.floor(ist.getTime() / 1000);
+}
+
 const TradingViewChart = ({
   symbol,
+  stockName,
+  stockSector,
   prediction,
   currentPrice,
   predictionDays,
@@ -60,8 +80,17 @@ const TradingViewChart = ({
   const [showHistoricalPred, setShowHistoricalPred] = useState(true);
   const [showPerformance, setShowPerformance] = useState(false);
   const { data: liveChart, isLoading } = useLiveChart(symbol, activeRange);
-
+  const isIntraday = activeRange === "1d";
   const chartData = liveChart && liveChart.length > 0 ? liveChart : [];
+
+  // Intraday AI prediction
+  const { data: intradayPred, isLoading: isIntradayPredLoading } = useIntradayPrediction(
+    symbol,
+    stockName || symbol,
+    stockSector || "",
+    chartData,
+    isIntraday && chartData.length >= 3,
+  );
 
   // Generate full-timeframe backtested predictions
   const backtested = useMemo(() => {
@@ -73,12 +102,12 @@ const TradingViewChart = ({
     return calculatePerformance(backtested);
   }, [backtested]);
 
-  const deduplicateData = useCallback((data: { time: string; value: number }[]) => {
-    const seen = new Map<string, { time: string; value: number }>();
+  const deduplicateData = useCallback((data: { time: string | number; value: number }[]) => {
+    const seen = new Map<string, { time: string | number; value: number }>();
     for (const point of data) {
-      seen.set(point.time, point);
+      seen.set(String(point.time), point);
     }
-    return Array.from(seen.values()).sort((a, b) => a.time.localeCompare(b.time));
+    return Array.from(seen.values()).sort((a, b) => String(a.time).localeCompare(String(b.time)));
   }, []);
 
   useEffect(() => {
@@ -118,6 +147,8 @@ const TradingViewChart = ({
       },
       timeScale: {
         borderVisible: false,
+        timeVisible: isIntraday,
+        secondsVisible: false,
       },
       handleScroll: { vertTouchDrag: false },
     });
@@ -192,7 +223,7 @@ const TradingViewChart = ({
     const isDark = document.documentElement.classList.contains("dark");
 
     const priceData = chartData.map((p) => ({
-      time: parseTime(p.date),
+      time: parseTime(p.date, isIntraday),
       value: p.price,
     }));
 
@@ -213,10 +244,10 @@ const TradingViewChart = ({
     });
     volumeSeriesRef.current.setData(volumeData as any);
 
-    // Full-timeframe historical AI prediction overlay (backtested)
-    if (showHistoricalPred && backtested.length > 0) {
+    // Full-timeframe historical AI prediction overlay (backtested) — not for intraday
+    if (!isIntraday && showHistoricalPred && backtested.length > 0) {
       const histPredData = backtested.map((bp) => ({
-        time: parseTime(bp.date),
+        time: parseTime(bp.date, false),
         value: bp.predicted,
       }));
       const dedupedHistPred = deduplicateData(histPredData);
@@ -225,24 +256,35 @@ const TradingViewChart = ({
       histPredSeriesRef.current.setData([]);
     }
 
-    // AI future prediction overlay — extrapolate beyond AI-provided points if needed
-    if (prediction?.futurePrices?.length) {
+    // INTRADAY: Show AI prediction line for remaining trading hours
+    if (isIntraday && intradayPred?.predictions?.length) {
+      const bridgeData: { time: string | number; value: number }[] = [];
+      // Bridge from last actual price
+      if (dedupedPrice.length > 0) {
+        const last = dedupedPrice[dedupedPrice.length - 1];
+        bridgeData.push({ time: last.time, value: last.value });
+      }
+      // Add AI predicted time slots
+      for (const pred of intradayPred.predictions) {
+        bridgeData.push({ time: timeStrToUnix(pred.time), value: pred.price });
+      }
+      const dedupedPred = deduplicateData(bridgeData);
+      predSeriesRef.current.setData(dedupedPred as any);
+    }
+    // NON-INTRADAY: AI future prediction overlay
+    else if (!isIntraday && prediction?.futurePrices?.length) {
       const aiPrices = prediction.futurePrices;
       let futurePricesToUse = aiPrices;
 
-      // If user wants more days than AI provided, extrapolate
       if (predictionDays > aiPrices.length) {
         futurePricesToUse = [...aiPrices];
         const lastAI = aiPrices[aiPrices.length - 1];
         const firstAI = aiPrices[0];
-        // Daily trend rate from AI's own projection
         const aiDays = aiPrices.length;
         const dailyTrendPct = aiDays > 1 ? (lastAI.price - firstAI.price) / (firstAI.price * aiDays) : 0;
-        // Dampen trend for longer horizons to stay realistic
         const damping = Math.max(0.15, 1 - (predictionDays - aiDays) / (predictionDays * 2));
         const dampedDailyPct = dailyTrendPct * damping;
 
-        // Add slight mean-reversion noise with seeded random
         let rngState = symbol.charCodeAt(0) * 31 + predictionDays;
         const nextRandom = () => {
           rngState = (rngState * 16807) % 2147483647;
@@ -254,12 +296,10 @@ const TradingViewChart = ({
         for (let i = 1; i <= predictionDays - aiDays; i++) {
           const nextDate = new Date(lastDate);
           nextDate.setDate(nextDate.getDate() + i);
-          // Skip weekends
           if (nextDate.getDay() === 0 || nextDate.getDay() === 6) continue;
           
           const noise = nextRandom() * 0.008 * prevPrice;
           const trendMove = prevPrice * dampedDailyPct;
-          // Slight mean-reversion toward long-term average
           const longTermAvg = (firstAI.price + lastAI.price) / 2;
           const meanRev = (longTermAvg - prevPrice) * 0.002;
           
@@ -273,14 +313,14 @@ const TradingViewChart = ({
 
       const futurePricesSliced = futurePricesToUse.slice(0, predictionDays);
 
-      const bridgeData: { time: string; value: number }[] = [];
+      const bridgeData: { time: string | number; value: number }[] = [];
       if (dedupedPrice.length > 0) {
         const last = dedupedPrice[dedupedPrice.length - 1];
         bridgeData.push({ time: last.time, value: last.value });
       }
 
       for (const fp of futurePricesSliced) {
-        bridgeData.push({ time: parseTime(fp.date), value: fp.price });
+        bridgeData.push({ time: parseTime(fp.date, false), value: fp.price });
       }
 
       const dedupedPred = deduplicateData(bridgeData);
@@ -290,7 +330,7 @@ const TradingViewChart = ({
     }
 
     chartRef.current?.timeScale().fitContent();
-  }, [chartData, prediction, predictionDays, deduplicateData, backtested, showHistoricalPred]);
+  }, [chartData, prediction, predictionDays, deduplicateData, backtested, showHistoricalPred, isIntraday, intradayPred]);
 
   // Tooltip handler
   const [tooltipData, setTooltipData] = useState<{
@@ -310,7 +350,7 @@ const TradingViewChart = ({
 
     const backtestMap = new Map<string, BacktestedPoint>();
     for (const bp of backtested) {
-      backtestMap.set(parseTime(bp.date), bp);
+      backtestMap.set(String(parseTime(bp.date, false)), bp);
     }
 
     const handler = (param: any) => {
@@ -379,7 +419,25 @@ const TradingViewChart = ({
       {/* Controls row: prediction range + toggles */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          {prediction && (
+          {isIntraday && intradayPred && (
+            <div className="flex items-center gap-2">
+              <Clock className="h-3.5 w-3.5 text-bullish" />
+              <span className="text-xs text-muted-foreground">
+                AI Intraday: <span className={`font-semibold ${intradayPred.trend === "bullish" ? "text-bullish" : intradayPred.trend === "bearish" ? "text-bearish" : "text-foreground"}`}>
+                  {intradayPred.trend.charAt(0).toUpperCase() + intradayPred.trend.slice(1)}
+                </span>
+                {" · "}Confidence: <span className="font-semibold text-foreground">{intradayPred.confidence}%</span>
+                {" · "}Close: <span className="font-semibold text-foreground">₹{intradayPred.closingPrediction?.toLocaleString("en-IN")}</span>
+              </span>
+            </div>
+          )}
+          {isIntraday && isIntradayPredLoading && (
+            <div className="flex items-center gap-2 text-xs text-muted-foreground">
+              <div className="h-3 w-3 animate-spin rounded-full border border-primary border-t-transparent" />
+              Loading AI intraday prediction...
+            </div>
+          )}
+          {!isIntraday && prediction && (
             <>
               <span className="text-xs text-muted-foreground">AI Future:</span>
               <div className="flex gap-1">
@@ -401,25 +459,48 @@ const TradingViewChart = ({
           )}
         </div>
 
-        <div className="flex items-center gap-4">
-          <label className="flex items-center gap-2 text-xs text-muted-foreground cursor-pointer">
-            <Switch
-              checked={showHistoricalPred}
-              onCheckedChange={setShowHistoricalPred}
-              className="scale-75"
-            />
-            AI Backtest ({rangeLabel})
-          </label>
-          <label className="flex items-center gap-2 text-xs text-muted-foreground cursor-pointer">
-            <Switch
-              checked={showPerformance}
-              onCheckedChange={setShowPerformance}
-              className="scale-75"
-            />
-            <BarChart3 className="h-3 w-3" /> Stats
-          </label>
-        </div>
+        {!isIntraday && (
+          <div className="flex items-center gap-4">
+            <label className="flex items-center gap-2 text-xs text-muted-foreground cursor-pointer">
+              <Switch
+                checked={showHistoricalPred}
+                onCheckedChange={setShowHistoricalPred}
+                className="scale-75"
+              />
+              AI Backtest ({rangeLabel})
+            </label>
+            <label className="flex items-center gap-2 text-xs text-muted-foreground cursor-pointer">
+              <Switch
+                checked={showPerformance}
+                onCheckedChange={setShowPerformance}
+                className="scale-75"
+              />
+              <BarChart3 className="h-3 w-3" /> Stats
+            </label>
+          </div>
+        )}
       </div>
+
+      {/* Intraday AI Projection Table */}
+      {isIntraday && intradayPred?.predictions?.length && (
+        <div className="rounded-lg bg-muted/30 border border-border/40 p-3">
+          <div className="flex items-center gap-2 mb-2">
+            <Clock className="h-3.5 w-3.5 text-bullish" />
+            <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">AI Intraday Projection</span>
+            {intradayPred.summary && (
+              <span className="text-[10px] text-muted-foreground ml-auto italic">{intradayPred.summary}</span>
+            )}
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {intradayPred.predictions.map((pred) => (
+              <div key={pred.time} className="rounded-md bg-background/60 border border-border/30 px-2.5 py-1.5 text-center min-w-[70px]">
+                <p className="text-[10px] text-muted-foreground font-medium">{pred.time}</p>
+                <p className="text-xs font-bold font-mono text-foreground">₹{pred.price.toLocaleString("en-IN", { maximumFractionDigits: 2 })}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* Performance insights panel */}
       {showPerformance && backtested.length > 0 && (
@@ -513,12 +594,17 @@ const TradingViewChart = ({
         <span className="flex items-center gap-1.5">
           <span className="h-0.5 w-5 rounded bg-primary" /> Actual Price
         </span>
-        {showHistoricalPred && backtested.length > 0 && (
+        {!isIntraday && showHistoricalPred && backtested.length > 0 && (
           <span className="flex items-center gap-1.5">
             <span className="h-0.5 w-5 rounded border-b-2 border-dashed" style={{ borderColor: "hsl(45, 93%, 58%)" }} /> AI Backtest ({rangeLabel})
           </span>
         )}
-        {prediction && (
+        {isIntraday && intradayPred && (
+          <span className="flex items-center gap-1.5">
+            <span className="h-0.5 w-5 rounded border-b-2 border-dashed border-bullish" /> AI Predicted Trend
+          </span>
+        )}
+        {!isIntraday && prediction && (
           <span className="flex items-center gap-1.5">
             <span className="h-0.5 w-5 rounded border-b-2 border-dashed border-bullish" /> AI Future
           </span>

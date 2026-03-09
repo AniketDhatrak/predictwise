@@ -117,10 +117,12 @@ export function useLiveQuotes(symbols: string[]) {
 }
 
 export function useLiveChart(symbol: string, range = "3mo") {
+  const isIntraday = range === "1d";
   return useQuery({
     queryKey: ["live-chart", symbol, range],
     queryFn: () => fetchLiveChart(symbol, range),
-    staleTime: 5 * 60_000,
+    staleTime: isIntraday ? 60_000 : 5 * 60_000,
+    refetchInterval: isIntraday ? 60_000 : undefined,
     retry: 2,
   });
 }
