@@ -164,6 +164,8 @@ const StockDetail = () => {
         <div className="space-y-4 mb-6 sm:space-y-6">
           <TradingViewChart
             symbol={stock.symbol}
+            stockName={stock.name}
+            stockSector={stock.sector}
             prediction={prediction}
             currentPrice={displayCmp}
             predictionDays={predictionDays}
