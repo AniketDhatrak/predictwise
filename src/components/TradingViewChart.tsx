@@ -102,12 +102,12 @@ const TradingViewChart = ({
     return calculatePerformance(backtested);
   }, [backtested]);
 
-  const deduplicateData = useCallback((data: { time: string; value: number }[]) => {
-    const seen = new Map<string, { time: string; value: number }>();
+  const deduplicateData = useCallback((data: { time: string | number; value: number }[]) => {
+    const seen = new Map<string, { time: string | number; value: number }>();
     for (const point of data) {
-      seen.set(point.time, point);
+      seen.set(String(point.time), point);
     }
-    return Array.from(seen.values()).sort((a, b) => a.time.localeCompare(b.time));
+    return Array.from(seen.values()).sort((a, b) => String(a.time).localeCompare(String(b.time)));
   }, []);
 
   useEffect(() => {
