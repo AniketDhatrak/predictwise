@@ -39,11 +39,25 @@ interface TradingViewChartProps {
   onPredictionDaysChange: (days: number) => void;
 }
 
-function parseTime(dateStr: string): string {
+function parseTime(dateStr: string, isIntraday: boolean): string | number {
+  if (isIntraday && dateStr.includes("T")) {
+    // For intraday, return Unix timestamp for proper time display
+    const d = new Date(dateStr + (dateStr.endsWith("Z") ? "" : ":00+05:30"));
+    return Math.floor(d.getTime() / 1000);
+  }
   if (dateStr.includes("T")) {
     return dateStr.slice(0, 10);
   }
   return dateStr;
+}
+
+function timeStrToUnix(timeStr: string): number {
+  // Convert "HH:MM" to today's Unix timestamp in IST
+  const today = new Date();
+  const [h, m] = timeStr.split(":").map(Number);
+  // Create date in IST
+  const ist = new Date(today.toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" }) + `T${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:00+05:30`);
+  return Math.floor(ist.getTime() / 1000);
 }
 
 const TradingViewChart = ({
