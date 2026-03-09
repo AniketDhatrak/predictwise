@@ -147,6 +147,8 @@ const TradingViewChart = ({
       },
       timeScale: {
         borderVisible: false,
+        timeVisible: isIntraday,
+        secondsVisible: false,
       },
       handleScroll: { vertTouchDrag: false },
     });
