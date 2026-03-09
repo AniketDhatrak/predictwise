@@ -592,12 +592,17 @@ const TradingViewChart = ({
         <span className="flex items-center gap-1.5">
           <span className="h-0.5 w-5 rounded bg-primary" /> Actual Price
         </span>
-        {showHistoricalPred && backtested.length > 0 && (
+        {!isIntraday && showHistoricalPred && backtested.length > 0 && (
           <span className="flex items-center gap-1.5">
             <span className="h-0.5 w-5 rounded border-b-2 border-dashed" style={{ borderColor: "hsl(45, 93%, 58%)" }} /> AI Backtest ({rangeLabel})
           </span>
         )}
-        {prediction && (
+        {isIntraday && intradayPred && (
+          <span className="flex items-center gap-1.5">
+            <span className="h-0.5 w-5 rounded border-b-2 border-dashed border-bullish" /> AI Predicted Trend
+          </span>
+        )}
+        {!isIntraday && prediction && (
           <span className="flex items-center gap-1.5">
             <span className="h-0.5 w-5 rounded border-b-2 border-dashed border-bullish" /> AI Future
           </span>
