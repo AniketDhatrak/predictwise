@@ -348,7 +348,7 @@ const TradingViewChart = ({
 
     const backtestMap = new Map<string, BacktestedPoint>();
     for (const bp of backtested) {
-      backtestMap.set(parseTime(bp.date), bp);
+      backtestMap.set(String(parseTime(bp.date, false)), bp);
     }
 
     const handler = (param: any) => {
