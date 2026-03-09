@@ -48,6 +48,8 @@ function parseTime(dateStr: string): string {
 
 const TradingViewChart = ({
   symbol,
+  stockName,
+  stockSector,
   prediction,
   currentPrice,
   predictionDays,
