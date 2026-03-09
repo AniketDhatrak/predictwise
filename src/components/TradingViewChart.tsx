@@ -31,6 +31,8 @@ const PRED_RANGES = [
 
 interface TradingViewChartProps {
   symbol: string;
+  stockName?: string;
+  stockSector?: string;
   prediction?: StockPrediction | null;
   currentPrice: number;
   predictionDays: number;
