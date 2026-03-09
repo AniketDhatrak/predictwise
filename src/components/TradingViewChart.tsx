@@ -221,7 +221,7 @@ const TradingViewChart = ({
     const isDark = document.documentElement.classList.contains("dark");
 
     const priceData = chartData.map((p) => ({
-      time: parseTime(p.date),
+      time: parseTime(p.date, isIntraday),
       value: p.price,
     }));
 
@@ -242,10 +242,10 @@ const TradingViewChart = ({
     });
     volumeSeriesRef.current.setData(volumeData as any);
 
-    // Full-timeframe historical AI prediction overlay (backtested)
-    if (showHistoricalPred && backtested.length > 0) {
+    // Full-timeframe historical AI prediction overlay (backtested) — not for intraday
+    if (!isIntraday && showHistoricalPred && backtested.length > 0) {
       const histPredData = backtested.map((bp) => ({
-        time: parseTime(bp.date),
+        time: parseTime(bp.date, false),
         value: bp.predicted,
       }));
       const dedupedHistPred = deduplicateData(histPredData);
@@ -254,24 +254,35 @@ const TradingViewChart = ({
       histPredSeriesRef.current.setData([]);
     }
 
-    // AI future prediction overlay — extrapolate beyond AI-provided points if needed
-    if (prediction?.futurePrices?.length) {
+    // INTRADAY: Show AI prediction line for remaining trading hours
+    if (isIntraday && intradayPred?.predictions?.length) {
+      const bridgeData: { time: string | number; value: number }[] = [];
+      // Bridge from last actual price
+      if (dedupedPrice.length > 0) {
+        const last = dedupedPrice[dedupedPrice.length - 1];
+        bridgeData.push({ time: last.time, value: last.value });
+      }
+      // Add AI predicted time slots
+      for (const pred of intradayPred.predictions) {
+        bridgeData.push({ time: timeStrToUnix(pred.time), value: pred.price });
+      }
+      const dedupedPred = deduplicateData(bridgeData);
+      predSeriesRef.current.setData(dedupedPred as any);
+    }
+    // NON-INTRADAY: AI future prediction overlay
+    else if (!isIntraday && prediction?.futurePrices?.length) {
       const aiPrices = prediction.futurePrices;
       let futurePricesToUse = aiPrices;
 
-      // If user wants more days than AI provided, extrapolate
       if (predictionDays > aiPrices.length) {
         futurePricesToUse = [...aiPrices];
         const lastAI = aiPrices[aiPrices.length - 1];
         const firstAI = aiPrices[0];
-        // Daily trend rate from AI's own projection
         const aiDays = aiPrices.length;
         const dailyTrendPct = aiDays > 1 ? (lastAI.price - firstAI.price) / (firstAI.price * aiDays) : 0;
-        // Dampen trend for longer horizons to stay realistic
         const damping = Math.max(0.15, 1 - (predictionDays - aiDays) / (predictionDays * 2));
         const dampedDailyPct = dailyTrendPct * damping;
 
-        // Add slight mean-reversion noise with seeded random
         let rngState = symbol.charCodeAt(0) * 31 + predictionDays;
         const nextRandom = () => {
           rngState = (rngState * 16807) % 2147483647;
@@ -283,12 +294,10 @@ const TradingViewChart = ({
         for (let i = 1; i <= predictionDays - aiDays; i++) {
           const nextDate = new Date(lastDate);
           nextDate.setDate(nextDate.getDate() + i);
-          // Skip weekends
           if (nextDate.getDay() === 0 || nextDate.getDay() === 6) continue;
           
           const noise = nextRandom() * 0.008 * prevPrice;
           const trendMove = prevPrice * dampedDailyPct;
-          // Slight mean-reversion toward long-term average
           const longTermAvg = (firstAI.price + lastAI.price) / 2;
           const meanRev = (longTermAvg - prevPrice) * 0.002;
           
@@ -302,14 +311,14 @@ const TradingViewChart = ({
 
       const futurePricesSliced = futurePricesToUse.slice(0, predictionDays);
 
-      const bridgeData: { time: string; value: number }[] = [];
+      const bridgeData: { time: string | number; value: number }[] = [];
       if (dedupedPrice.length > 0) {
         const last = dedupedPrice[dedupedPrice.length - 1];
         bridgeData.push({ time: last.time, value: last.value });
       }
 
       for (const fp of futurePricesSliced) {
-        bridgeData.push({ time: parseTime(fp.date), value: fp.price });
+        bridgeData.push({ time: parseTime(fp.date, false), value: fp.price });
       }
 
       const dedupedPred = deduplicateData(bridgeData);
@@ -319,7 +328,7 @@ const TradingViewChart = ({
     }
 
     chartRef.current?.timeScale().fitContent();
-  }, [chartData, prediction, predictionDays, deduplicateData, backtested, showHistoricalPred]);
+  }, [chartData, prediction, predictionDays, deduplicateData, backtested, showHistoricalPred, isIntraday, intradayPred]);
 
   // Tooltip handler
   const [tooltipData, setTooltipData] = useState<{
