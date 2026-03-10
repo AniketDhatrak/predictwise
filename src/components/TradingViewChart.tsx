@@ -7,6 +7,7 @@ import { generateBacktestedPredictions, calculatePerformance, type BacktestedPoi
 import { Switch } from "@/components/ui/switch";
 import { BarChart3, TrendingUp, Target, Activity, Clock } from "lucide-react";
 import { isMarketOpen } from "@/lib/marketHolidays";
+import IntradayAnalysisPanel from "@/components/IntradayAnalysisPanel";
 
 const RANGES = [
   { label: "1D", value: "1d" },
