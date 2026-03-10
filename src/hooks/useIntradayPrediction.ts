@@ -10,12 +10,65 @@ export interface IntradayPredictionPoint {
   price: number;
 }
 
+export interface IntradayKeyLevels {
+  support1: number;
+  support2: number;
+  resistance1: number;
+  resistance2: number;
+  vwap: number;
+}
+
+export interface IntradaySignal {
+  action: "Strong Buy" | "Buy" | "Hold" | "Sell" | "Strong Sell";
+  confidence: number;
+  reasoning: string;
+}
+
+export interface IntradayBreakout {
+  detected: boolean;
+  type: "resistance_breakout" | "support_breakdown" | "consolidation_breakout" | "volume_breakout" | "none";
+  level: number;
+  description: string;
+}
+
+export interface IntradayTradeSetup {
+  action: string;
+  entryLow: number;
+  entryHigh: number;
+  target: number;
+  stopLoss: number;
+  riskReward: string;
+}
+
+export interface IntradayMomentum {
+  rsi: number;
+  rsiZone: string;
+  macdSignal: string;
+  volumeAnalysis: string;
+  trendStrength: string;
+}
+
+export interface IntradayPriceRange {
+  low: number;
+  high: number;
+  bullishProbability: number;
+  bearishProbability: number;
+}
+
 export interface IntradayPrediction {
   predictions: IntradayPredictionPoint[];
   confidence: number;
   trend: "bullish" | "bearish" | "sideways" | "volatile";
   closingPrediction: number;
   summary: string;
+  analystSummary?: string;
+  keyLevels?: IntradayKeyLevels;
+  signal?: IntradaySignal;
+  breakout?: IntradayBreakout;
+  tradeSetup?: IntradayTradeSetup;
+  momentum?: IntradayMomentum;
+  priceRange?: IntradayPriceRange;
+  marketContext?: string;
 }
 
 async function fetchIntradayPrediction(
@@ -54,9 +107,7 @@ export function useIntradayPrediction(
   chartData: ChartPoint[],
   enabled: boolean,
 ) {
-  // Extract intraday prices with time labels
   const intradayPrices = chartData.map((p) => {
-    // Chart data for 1D comes as "2025-01-15T09:30" format
     const timePart = p.date.includes("T") ? p.date.slice(11, 16) : "09:15";
     return { time: timePart, price: p.price };
   });
@@ -70,7 +121,7 @@ export function useIntradayPrediction(
     queryKey: ["intraday-prediction", symbol, chartData.length],
     queryFn: () =>
       fetchIntradayPrediction(symbol, name, sector, intradayPrices, currentPrice, openPrice, dayHigh, dayLow),
-    staleTime: 5 * 60_000, // Refresh every 5 minutes
+    staleTime: 5 * 60_000,
     refetchInterval: isMarketOpen() ? 5 * 60_000 : false,
     retry: 1,
     enabled: enabled && chartData.length >= 3,
