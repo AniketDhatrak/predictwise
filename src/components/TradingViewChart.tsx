@@ -7,6 +7,7 @@ import { generateBacktestedPredictions, calculatePerformance, type BacktestedPoi
 import { Switch } from "@/components/ui/switch";
 import { BarChart3, TrendingUp, Target, Activity, Clock } from "lucide-react";
 import { isMarketOpen } from "@/lib/marketHolidays";
+import IntradayAnalysisPanel from "@/components/IntradayAnalysisPanel";
 
 const RANGES = [
   { label: "1D", value: "1d" },
@@ -500,6 +501,18 @@ const TradingViewChart = ({
             ))}
           </div>
         </div>
+      )}
+
+      {/* Professional Intraday Analysis Panel */}
+      {isIntraday && intradayPred && (intradayPred.analystSummary || intradayPred.signal || intradayPred.keyLevels) && (
+        <IntradayAnalysisPanel
+          prediction={intradayPred}
+          currentPrice={currentPrice}
+          openPrice={chartData.length > 0 ? chartData[0].price : currentPrice}
+          dayHigh={chartData.length > 0 ? Math.max(...chartData.map(p => p.price)) : currentPrice}
+          dayLow={chartData.length > 0 ? Math.min(...chartData.map(p => p.price)) : currentPrice}
+          symbol={symbol}
+        />
       )}
 
       {/* Performance insights panel */}

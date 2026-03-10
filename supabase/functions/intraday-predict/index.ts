@@ -27,6 +27,37 @@ function calculateEMA(prices: number[], period: number): number {
   return ema;
 }
 
+function calculateVWAP(prices: number[]): number {
+  if (prices.length === 0) return 0;
+  // Approximate VWAP using equal volume assumption
+  let sumPV = 0, sumV = 0;
+  for (let i = 0; i < prices.length; i++) {
+    const vol = 1 + Math.abs(i > 0 ? prices[i] - prices[i-1] : 0) * 100;
+    sumPV += prices[i] * vol;
+    sumV += vol;
+  }
+  return sumV > 0 ? sumPV / sumV : prices[prices.length - 1];
+}
+
+function findSupportResistance(prices: number[], currentPrice: number) {
+  if (prices.length < 5) return { supports: [currentPrice * 0.98, currentPrice * 0.96], resistances: [currentPrice * 1.02, currentPrice * 1.04] };
+  
+  // Find local minima and maxima
+  const levels: number[] = [];
+  for (let i = 2; i < prices.length - 2; i++) {
+    if (prices[i] <= prices[i-1] && prices[i] <= prices[i+1] && prices[i] <= prices[i-2]) levels.push(prices[i]);
+    if (prices[i] >= prices[i-1] && prices[i] >= prices[i+1] && prices[i] >= prices[i-2]) levels.push(prices[i]);
+  }
+  
+  const supports = levels.filter(l => l < currentPrice).sort((a, b) => b - a).slice(0, 2);
+  const resistances = levels.filter(l => l > currentPrice).sort((a, b) => a - b).slice(0, 2);
+  
+  if (supports.length < 2) supports.push(currentPrice * 0.98, currentPrice * 0.96);
+  if (resistances.length < 2) resistances.push(currentPrice * 1.02, currentPrice * 1.04);
+  
+  return { supports: supports.slice(0, 2), resistances: resistances.slice(0, 2) };
+}
+
 serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
@@ -46,20 +77,19 @@ serve(async (req) => {
     const ema9 = calculateEMA(prices, 9);
     const ema21 = calculateEMA(prices, 21);
     const macd = ema9 - ema21;
+    const vwap = calculateVWAP(prices);
     const volatility = prices.length > 1
       ? Math.sqrt(prices.slice(1).reduce((s: number, p: number, i: number) => s + ((p - prices[i]) / prices[i]) ** 2, 0) / (prices.length - 1)) * 100
       : 0;
 
+    const { supports, resistances } = findSupportResistance(prices, currentPrice);
     const priceRange = dayHigh && dayLow ? dayHigh - dayLow : 0;
     const currentFromOpen = currentPrice && openPrice ? ((currentPrice - openPrice) / openPrice * 100) : 0;
 
-    // Build last N price points for context
     const recentPrices = (intradayPrices || []).slice(-30).map((p: any) => `${p.time}: ₹${p.price}`).join(", ");
-
-    // Determine remaining trading slots (5-min intervals from current to 15:30)
     const lastTime = times.length > 0 ? times[times.length - 1] : "09:15";
 
-    const prompt = `You are an intraday AI prediction engine for Indian stock markets. Generate minute-level price predictions for the remaining trading hours.
+    const prompt = `You are a SEBI-registered market analyst AI generating a professional intraday research report for Indian stock markets.
 
 Stock: ${symbol} (${name || symbol}) — Sector: ${sector || "Unknown"}
 Current Price: ₹${currentPrice} | Open: ₹${openPrice || currentPrice}
@@ -71,7 +101,10 @@ Change from Open: ${currentFromOpen >= 0 ? '+' : ''}${currentFromOpen.toFixed(2)
 RSI: ${rsi.toFixed(1)}
 EMA(9): ₹${ema9.toFixed(2)} | EMA(21): ₹${ema21.toFixed(2)}
 MACD: ${macd.toFixed(2)} | ${macd > 0 ? 'BULLISH' : 'BEARISH'}
+VWAP: ₹${vwap.toFixed(2)}
 Intraday Volatility: ${volatility.toFixed(3)}%
+Calculated Support Levels: ₹${supports.map(s => s.toFixed(2)).join(', ₹')}
+Calculated Resistance Levels: ₹${resistances.map(r => r.toFixed(2)).join(', ₹')}
 
 ═══ MARKET CONTEXT ═══
 Sector Trend: ${sectorTrend || "Neutral"}
@@ -83,10 +116,18 @@ ${recentPrices || "No data"}
 Last data point: ${lastTime}
 
 ═══ INSTRUCTIONS ═══
-Generate predicted prices at 30-minute intervals from the NEXT half-hour mark after ${lastTime} until market close at 15:30 IST. 
-Each prediction should be realistic based on current momentum, volatility, and technicals.
-Also provide a confidence level and brief trend description.
-Prices should be in INR and realistic (small moves, not large jumps).`;
+Generate a complete professional intraday analyst report with:
+1. Price predictions at 30-minute intervals until 15:30 IST
+2. Professional analyst summary (2-3 sentences, like a SEBI-registered analyst)
+3. Key trading levels (support, resistance, VWAP)
+4. Buy/Sell signal with confidence
+5. Breakout detection analysis
+6. Suggested trade setup (entry, target, stop loss)
+7. Momentum indicator summary
+8. Expected price range and probabilities
+9. Market context note
+
+All prices in INR. Be realistic with intraday moves (0.1-0.5% per 30 min).`;
 
     const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
       method: "POST",
@@ -99,7 +140,7 @@ Prices should be in INR and realistic (small moves, not large jumps).`;
         messages: [
           {
             role: "system",
-            content: "You are a real-time intraday stock prediction engine for Indian markets. Generate precise 30-minute interval price predictions for the remaining trading day. Be realistic — intraday moves are typically small (0.1-0.5% per 30 min). All prices in INR (₹).",
+            content: "You are a SEBI-registered market analyst AI for Indian equities. Generate precise, professional intraday analysis reports similar to Univest/Trendlyne advisory platforms. Be realistic — intraday moves are typically small. All prices in INR (₹).",
           },
           { role: "user", content: prompt },
         ],
@@ -107,8 +148,8 @@ Prices should be in INR and realistic (small moves, not large jumps).`;
           {
             type: "function",
             function: {
-              name: "intraday_prediction",
-              description: "Return intraday price predictions for remaining trading hours",
+              name: "intraday_analysis",
+              description: "Return comprehensive intraday analysis report",
               parameters: {
                 type: "object",
                 properties: {
@@ -129,14 +170,85 @@ Prices should be in INR and realistic (small moves, not large jumps).`;
                   trend: { type: "string", enum: ["bullish", "bearish", "sideways", "volatile"] },
                   closingPrediction: { type: "number", description: "Predicted closing price at 15:30" },
                   summary: { type: "string", description: "One-line trend summary" },
+                  analystSummary: { type: "string", description: "Professional 2-3 sentence analyst outlook like SEBI-registered analyst" },
+                  keyLevels: {
+                    type: "object",
+                    properties: {
+                      support1: { type: "number" },
+                      support2: { type: "number" },
+                      resistance1: { type: "number" },
+                      resistance2: { type: "number" },
+                      vwap: { type: "number" },
+                    },
+                    required: ["support1", "support2", "resistance1", "resistance2", "vwap"],
+                    additionalProperties: false,
+                  },
+                  signal: {
+                    type: "object",
+                    properties: {
+                      action: { type: "string", enum: ["Strong Buy", "Buy", "Hold", "Sell", "Strong Sell"] },
+                      confidence: { type: "number", description: "Signal confidence 0-100" },
+                      reasoning: { type: "string", description: "Brief reasoning for the signal" },
+                    },
+                    required: ["action", "confidence", "reasoning"],
+                    additionalProperties: false,
+                  },
+                  breakout: {
+                    type: "object",
+                    properties: {
+                      detected: { type: "boolean" },
+                      type: { type: "string", enum: ["resistance_breakout", "support_breakdown", "consolidation_breakout", "volume_breakout", "none"] },
+                      level: { type: "number", description: "The breakout/breakdown level" },
+                      description: { type: "string", description: "Breakout analysis description" },
+                    },
+                    required: ["detected", "type", "level", "description"],
+                    additionalProperties: false,
+                  },
+                  tradeSetup: {
+                    type: "object",
+                    properties: {
+                      action: { type: "string", description: "e.g. Buy on dips, Sell on rise" },
+                      entryLow: { type: "number" },
+                      entryHigh: { type: "number" },
+                      target: { type: "number" },
+                      stopLoss: { type: "number" },
+                      riskReward: { type: "string", description: "e.g. 1:2" },
+                    },
+                    required: ["action", "entryLow", "entryHigh", "target", "stopLoss", "riskReward"],
+                    additionalProperties: false,
+                  },
+                  momentum: {
+                    type: "object",
+                    properties: {
+                      rsi: { type: "number" },
+                      rsiZone: { type: "string", description: "e.g. Bullish zone, Overbought, Oversold" },
+                      macdSignal: { type: "string", description: "e.g. Positive crossover, Negative crossover" },
+                      volumeAnalysis: { type: "string", description: "e.g. Above average buying activity" },
+                      trendStrength: { type: "string", description: "e.g. Strong Uptrend, Moderate Uptrend, Weak, Downtrend" },
+                    },
+                    required: ["rsi", "rsiZone", "macdSignal", "volumeAnalysis", "trendStrength"],
+                    additionalProperties: false,
+                  },
+                  priceRange: {
+                    type: "object",
+                    properties: {
+                      low: { type: "number" },
+                      high: { type: "number" },
+                      bullishProbability: { type: "number" },
+                      bearishProbability: { type: "number" },
+                    },
+                    required: ["low", "high", "bullishProbability", "bearishProbability"],
+                    additionalProperties: false,
+                  },
+                  marketContext: { type: "string", description: "Short note on overall market conditions and sector performance" },
                 },
-                required: ["predictions", "confidence", "trend", "closingPrediction", "summary"],
+                required: ["predictions", "confidence", "trend", "closingPrediction", "summary", "analystSummary", "keyLevels", "signal", "breakout", "tradeSetup", "momentum", "priceRange", "marketContext"],
                 additionalProperties: false,
               },
             },
           },
         ],
-        tool_choice: { type: "function", function: { name: "intraday_prediction" } },
+        tool_choice: { type: "function", function: { name: "intraday_analysis" } },
       }),
     });
 
