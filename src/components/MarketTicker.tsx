@@ -1,7 +1,5 @@
 import { TrendingUp, TrendingDown } from "lucide-react";
-import { niftyValue, niftyChange, sensexValue, sensexChange, sectors, allStocks } from "@/data/mockData";
-import { useLiveQuotes } from "@/hooks/useLiveStockData";
-import { useMemo } from "react";
+import { useMarketData } from "@/hooks/useMarketData";
 
 const TickerItem = ({ label, value, change }: { label: string; value: string; change: number }) => (
   <div className="flex items-center gap-2 whitespace-nowrap px-4">
@@ -15,24 +13,13 @@ const TickerItem = ({ label, value, change }: { label: string; value: string; ch
 );
 
 const MarketTicker = () => {
-  const symbols = useMemo(() => allStocks.map((s) => s.symbol), []);
-  const { data: liveData } = useLiveQuotes(symbols);
+  const { liveData, niftyValue, niftyChange, sensexValue, sensexChange, sectors } = useMarketData();
 
-  const items = useMemo(() => {
-    const liveNifty = liveData?.indices?.nifty;
-    const liveSensex = liveData?.indices?.sensex;
+  const items = (() => {
+    const sectorItems = sectors.slice(0, 6).map((s) => ({
+      label: s.name, value: "", change: s.change,
+    }));
 
-    const nVal = liveNifty?.value ?? niftyValue;
-    const nChg = liveNifty?.changePct ?? niftyChange;
-    const sVal = liveSensex?.value ?? sensexValue;
-    const sChg = liveSensex?.changePct ?? sensexChange;
-
-    // Build top movers from live data if available
-    const sectorItems = sectors.slice(0, 6).map((s) => {
-      return { label: s.name, value: "", change: s.change };
-    });
-
-    // Add top gainers/losers from live stock data
     const stockItems: { label: string; value: string; change: number }[] = [];
     if (liveData?.stocks) {
       const liveStocks = Object.values(liveData.stocks)
@@ -51,13 +38,14 @@ const MarketTicker = () => {
       });
     }
 
-    return [
-      { label: "NIFTY 50", value: nVal.toLocaleString("en-IN", { maximumFractionDigits: 2 }), change: nChg },
-      { label: "SENSEX", value: sVal.toLocaleString("en-IN", { maximumFractionDigits: 2 }), change: sChg },
-      ...stockItems,
-      ...sectorItems,
-    ];
-  }, [liveData]);
+    const result = [];
+    if (niftyValue > 0) result.push({ label: "NIFTY 50", value: niftyValue.toLocaleString("en-IN", { maximumFractionDigits: 2 }), change: niftyChange });
+    if (sensexValue > 0) result.push({ label: "SENSEX", value: sensexValue.toLocaleString("en-IN", { maximumFractionDigits: 2 }), change: sensexChange });
+    result.push(...stockItems, ...sectorItems);
+    return result;
+  })();
+
+  if (items.length === 0) return null;
 
   return (
     <div className="overflow-hidden border-b border-border/50 bg-muted/50">

@@ -11,11 +11,8 @@ import MarketTicker from "@/components/MarketTicker";
 import StockCard from "@/components/StockCard";
 import SentimentBadge from "@/components/SentimentBadge";
 import AIChatPanel from "@/components/AIChatPanel";
-import {
-  topPicks, allStocks, sectors, marketSentiment,
-  niftyValue, niftyChange, sensexValue, sensexChange,
-} from "@/data/mockData";
-import { useLiveQuotes } from "@/hooks/useLiveStockData";
+import { topPicks } from "@/data/mockData";
+import { useMarketData } from "@/hooks/useMarketData";
 
 const features = [
   { icon: Brain, title: "8-Model AI Ensemble", desc: "LSTM, Prophet, XGBoost, and 5 more models combine predictions for maximum accuracy.", link: "/ai-performance" },
@@ -27,9 +24,7 @@ const features = [
 ];
 
 const Index = () => {
-  const stockSymbols = useMemo(() => topPicks.map((s) => s.symbol), []);
-  const { data: liveData, isError: isLiveError } = useLiveQuotes(stockSymbols);
-  const isLive = !!liveData && !isLiveError;
+  const { isLive, isError, liveData, niftyValue: nVal, niftyChange: nChg, sensexValue: sVal, sensexChange: sChg, sentiment, sectors, advancers, decliners } = useMarketData();
 
   const enrichedPicks = useMemo(() => {
     if (!liveData?.stocks) return topPicks;
@@ -40,18 +35,12 @@ const Index = () => {
     });
   }, [liveData]);
 
-  const liveNifty = liveData?.indices?.nifty;
-  const liveSensex = liveData?.indices?.sensex;
-  const nVal = liveNifty?.value ?? niftyValue;
-  const nChg = liveNifty?.changePct ?? niftyChange;
-  const sVal = liveSensex?.value ?? sensexValue;
-  const sChg = liveSensex?.changePct ?? sensexChange;
-
   const [summary, setSummary] = useState("");
   const [isSummaryLoading, setIsSummaryLoading] = useState(false);
   const [hasFetched, setHasFetched] = useState(false);
 
   const fetchSummary = useCallback(async () => {
+    if (!isLive) return; // Don't generate summary without live data
     setIsSummaryLoading(true);
     setHasFetched(true);
     setSummary("");
@@ -63,11 +52,11 @@ const Index = () => {
 
 NIFTY: ${nVal.toLocaleString("en-IN")} (${nChg > 0 ? "+" : ""}${nChg.toFixed(2)}%)
 SENSEX: ${sVal.toLocaleString("en-IN")} (${sChg > 0 ? "+" : ""}${sChg.toFixed(2)}%)
-Sentiment: ${marketSentiment}
+Sentiment: ${sentiment}
 Top gainers: ${topGainers.map(s => `${s.symbol} ${s.changePct > 0 ? '+' : ''}${s.changePct.toFixed(2)}%`).join(", ")}
 Top losers: ${topLosers.map(s => `${s.symbol} ${s.changePct.toFixed(2)}%`).join(", ")}
-Strong sectors: ${sectors.filter(s => s.momentum === "Strong").map(s => `${s.name} +${s.change}%`).join(", ")}
-Weak sectors: ${sectors.filter(s => s.momentum === "Weak").map(s => `${s.name} ${s.change}%`).join(", ")}`;
+Strong sectors: ${sectors.filter(s => s.momentum === "Strong").map(s => `${s.name} +${s.change}%`).join(", ") || "None"}
+Weak sectors: ${sectors.filter(s => s.momentum === "Weak").map(s => `${s.name} ${s.change}%`).join(", ") || "None"}`;
 
     try {
       const resp = await fetch(
@@ -112,15 +101,13 @@ Weak sectors: ${sectors.filter(s => s.momentum === "Weak").map(s => `${s.name} $
     } finally {
       setIsSummaryLoading(false);
     }
-  }, [enrichedPicks, nVal, nChg, sVal, sChg]);
+  }, [enrichedPicks, nVal, nChg, sVal, sChg, isLive, sentiment, sectors]);
 
   useEffect(() => {
-    if (!hasFetched) fetchSummary();
-  }, [hasFetched, fetchSummary]);
+    if (!hasFetched && isLive) fetchSummary();
+  }, [hasFetched, fetchSummary, isLive]);
 
   const sortedPicks = [...enrichedPicks].sort((a, b) => b.aiScore - a.aiScore);
-  const advancers = enrichedPicks.filter(s => s.changePct > 0).length;
-  const decliners = enrichedPicks.filter(s => s.changePct < 0).length;
 
   return (
     <div className="min-h-screen bg-background">
@@ -131,14 +118,14 @@ Weak sectors: ${sectors.filter(s => s.momentum === "Weak").map(s => `${s.name} $
       <section className="container px-4 py-10 sm:py-16 lg:py-20">
         <div className="mx-auto max-w-4xl text-center">
           <div className="flex items-center justify-center gap-2 sm:gap-3 mb-4 sm:mb-6">
-            <SentimentBadge sentiment={marketSentiment} size="lg" />
+            <SentimentBadge sentiment={sentiment} size="lg" />
             {isLive ? (
               <span className="flex items-center gap-1.5 rounded-full bg-bullish/10 px-2.5 py-1 text-[10px] font-medium text-bullish sm:px-3 sm:text-xs">
                 <Wifi className="h-3 w-3" /> Live
               </span>
             ) : (
               <span className="flex items-center gap-1.5 rounded-full bg-muted px-2.5 py-1 text-[10px] font-medium text-muted-foreground sm:px-3 sm:text-xs">
-                <WifiOff className="h-3 w-3" /> {isLiveError ? "Mock data" : "Loading..."}
+                <WifiOff className="h-3 w-3" /> {isError ? "Data unavailable" : "Loading..."}
               </span>
             )}
           </div>
@@ -167,41 +154,59 @@ Weak sectors: ${sectors.filter(s => s.momentum === "Weak").map(s => `${s.name} $
         <div className="grid gap-3 grid-cols-2 sm:gap-4 lg:grid-cols-4">
           <div className="glass-card rounded-xl p-4 sm:p-5">
             <p className="text-[10px] font-medium text-muted-foreground uppercase tracking-wider">NIFTY 50</p>
-            <p className="mt-1 text-lg font-bold font-mono sm:text-2xl">{nVal.toLocaleString("en-IN", { maximumFractionDigits: 2 })}</p>
-            <p className={`flex items-center gap-1 text-xs font-semibold sm:text-sm ${nChg >= 0 ? "text-bullish" : "text-bearish"}`}>
-              {nChg >= 0 ? <ArrowUpRight className="h-3 w-3 sm:h-3.5 sm:w-3.5" /> : <ArrowDownRight className="h-3 w-3 sm:h-3.5 sm:w-3.5" />}
-              {nChg >= 0 ? "+" : ""}{nChg.toFixed(2)}%
-            </p>
+            {nVal > 0 ? (
+              <>
+                <p className="mt-1 text-lg font-bold font-mono sm:text-2xl">{nVal.toLocaleString("en-IN", { maximumFractionDigits: 2 })}</p>
+                <p className={`flex items-center gap-1 text-xs font-semibold sm:text-sm ${nChg >= 0 ? "text-bullish" : "text-bearish"}`}>
+                  {nChg >= 0 ? <ArrowUpRight className="h-3 w-3 sm:h-3.5 sm:w-3.5" /> : <ArrowDownRight className="h-3 w-3 sm:h-3.5 sm:w-3.5" />}
+                  {nChg >= 0 ? "+" : ""}{nChg.toFixed(2)}%
+                </p>
+              </>
+            ) : (
+              <p className="mt-1 text-sm text-muted-foreground">Loading...</p>
+            )}
           </div>
           <div className="glass-card rounded-xl p-4 sm:p-5">
             <p className="text-[10px] font-medium text-muted-foreground uppercase tracking-wider">SENSEX</p>
-            <p className="mt-1 text-lg font-bold font-mono sm:text-2xl">{sVal.toLocaleString("en-IN", { maximumFractionDigits: 2 })}</p>
-            <p className={`flex items-center gap-1 text-xs font-semibold sm:text-sm ${sChg >= 0 ? "text-bullish" : "text-bearish"}`}>
-              {sChg >= 0 ? <ArrowUpRight className="h-3 w-3 sm:h-3.5 sm:w-3.5" /> : <ArrowDownRight className="h-3 w-3 sm:h-3.5 sm:w-3.5" />}
-              {sChg >= 0 ? "+" : ""}{sChg.toFixed(2)}%
-            </p>
+            {sVal > 0 ? (
+              <>
+                <p className="mt-1 text-lg font-bold font-mono sm:text-2xl">{sVal.toLocaleString("en-IN", { maximumFractionDigits: 2 })}</p>
+                <p className={`flex items-center gap-1 text-xs font-semibold sm:text-sm ${sChg >= 0 ? "text-bullish" : "text-bearish"}`}>
+                  {sChg >= 0 ? <ArrowUpRight className="h-3 w-3 sm:h-3.5 sm:w-3.5" /> : <ArrowDownRight className="h-3 w-3 sm:h-3.5 sm:w-3.5" />}
+                  {sChg >= 0 ? "+" : ""}{sChg.toFixed(2)}%
+                </p>
+              </>
+            ) : (
+              <p className="mt-1 text-sm text-muted-foreground">Loading...</p>
+            )}
           </div>
           <div className="glass-card rounded-xl p-4 sm:p-5">
             <p className="text-[10px] font-medium text-muted-foreground uppercase tracking-wider">Market Breadth</p>
-            <div className="mt-1 flex items-end gap-3">
-              <div>
-                <span className="text-base font-bold text-bullish sm:text-lg">{advancers}</span>
-                <span className="text-xs text-muted-foreground ml-1">▲</span>
-              </div>
-              <div>
-                <span className="text-base font-bold text-bearish sm:text-lg">{decliners}</span>
-                <span className="text-xs text-muted-foreground ml-1">▼</span>
-              </div>
-            </div>
-            <div className="mt-2 h-1.5 rounded-full bg-muted flex overflow-hidden">
-              <div className="h-full bg-bullish rounded-l-full" style={{ width: `${(advancers / Math.max(1, advancers + decliners)) * 100}%` }} />
-              <div className="h-full bg-bearish rounded-r-full flex-1" />
-            </div>
+            {isLive ? (
+              <>
+                <div className="mt-1 flex items-end gap-3">
+                  <div>
+                    <span className="text-base font-bold text-bullish sm:text-lg">{advancers}</span>
+                    <span className="text-xs text-muted-foreground ml-1">▲</span>
+                  </div>
+                  <div>
+                    <span className="text-base font-bold text-bearish sm:text-lg">{decliners}</span>
+                    <span className="text-xs text-muted-foreground ml-1">▼</span>
+                  </div>
+                </div>
+                <div className="mt-2 h-1.5 rounded-full bg-muted flex overflow-hidden">
+                  <div className="h-full bg-bullish rounded-l-full" style={{ width: `${(advancers / Math.max(1, advancers + decliners)) * 100}%` }} />
+                  <div className="h-full bg-bearish rounded-r-full flex-1" />
+                </div>
+              </>
+            ) : (
+              <p className="mt-1 text-sm text-muted-foreground">Loading...</p>
+            )}
           </div>
           <div className="glass-card rounded-xl p-4 sm:p-5">
             <p className="text-[10px] font-medium text-muted-foreground uppercase tracking-wider">Market Sentiment</p>
             <div className="mt-2">
-              <SentimentBadge sentiment={marketSentiment} size="md" />
+              <SentimentBadge sentiment={sentiment} size="md" />
             </div>
           </div>
         </div>
@@ -216,14 +221,16 @@ Weak sectors: ${sectors.filter(s => s.momentum === "Weak").map(s => `${s.name} $
             </h3>
             <button
               onClick={fetchSummary}
-              disabled={isSummaryLoading}
+              disabled={isSummaryLoading || !isLive}
               className="flex items-center gap-1 rounded-lg px-2 py-1 text-xs text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-50"
             >
               <RefreshCw className={`h-3 w-3 ${isSummaryLoading ? "animate-spin" : ""}`} />
               <span className="hidden sm:inline">Refresh</span>
             </button>
           </div>
-          {isSummaryLoading && !summary ? (
+          {!isLive ? (
+            <p className="text-sm text-muted-foreground py-2">Waiting for live market data...</p>
+          ) : isSummaryLoading && !summary ? (
             <div className="flex items-center gap-2 text-sm text-muted-foreground py-4">
               <div className="h-2 w-2 animate-pulse rounded-full bg-primary" />
               Analyzing live market data...
@@ -236,7 +243,7 @@ Weak sectors: ${sectors.filter(s => s.momentum === "Weak").map(s => `${s.name} $
         </div>
       </section>
 
-      {/* Sector Heatmap */}
+      {/* Sector Heatmap - live computed */}
       <section className="container px-4 pb-8 sm:pb-10">
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-lg font-bold sm:text-xl">Sector Performance</h2>
@@ -244,24 +251,28 @@ Weak sectors: ${sectors.filter(s => s.momentum === "Weak").map(s => `${s.name} $
             Detailed Analysis →
           </Link>
         </div>
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
-          {sectors.map((s) => {
-            const bg = s.change > 1.5
-              ? "bg-bullish/20 border-bullish/30 text-bullish"
-              : s.change > 0
-              ? "bg-bullish/10 border-bullish/20 text-bullish"
-              : s.change > -0.5
-              ? "bg-neutral/10 border-neutral/20 text-neutral"
-              : "bg-bearish/10 border-bearish/20 text-bearish";
-            return (
-              <Link key={s.name} to="/sectors" className={`rounded-lg border p-2.5 sm:p-3 text-center transition-all hover:scale-105 ${bg}`}>
-                <p className="text-[10px] font-semibold sm:text-xs">{s.name}</p>
-                <p className="mt-0.5 text-xs font-bold font-mono sm:mt-1 sm:text-sm">{s.change >= 0 ? "+" : ""}{s.change.toFixed(1)}%</p>
-                <p className="text-[8px] text-muted-foreground sm:text-[9px]">{s.momentum}</p>
-              </Link>
-            );
-          })}
-        </div>
+        {sectors.length > 0 ? (
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
+            {sectors.map((s) => {
+              const bg = s.change > 1.5
+                ? "bg-bullish/20 border-bullish/30 text-bullish"
+                : s.change > 0
+                ? "bg-bullish/10 border-bullish/20 text-bullish"
+                : s.change > -0.5
+                ? "bg-neutral/10 border-neutral/20 text-neutral"
+                : "bg-bearish/10 border-bearish/20 text-bearish";
+              return (
+                <Link key={s.name} to="/sectors" className={`rounded-lg border p-2.5 sm:p-3 text-center transition-all hover:scale-105 ${bg}`}>
+                  <p className="text-[10px] font-semibold sm:text-xs">{s.name}</p>
+                  <p className="mt-0.5 text-xs font-bold font-mono sm:mt-1 sm:text-sm">{s.change >= 0 ? "+" : ""}{s.change.toFixed(1)}%</p>
+                  <p className="text-[8px] text-muted-foreground sm:text-[9px]">{s.momentum}</p>
+                </Link>
+              );
+            })}
+          </div>
+        ) : (
+          <p className="text-sm text-muted-foreground text-center py-8">Loading sector data...</p>
+        )}
       </section>
 
       {/* Top AI Picks */}

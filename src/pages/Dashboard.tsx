@@ -7,18 +7,14 @@ import SectorHeatmap from "@/components/SectorHeatmap";
 import SentimentBadge from "@/components/SentimentBadge";
 import AIMarketSummary from "@/components/AIMarketSummary";
 import AIChatPanel from "@/components/AIChatPanel";
-import { topPicks, marketSentiment, niftyValue, niftyChange, sensexValue, sensexChange } from "@/data/mockData";
-import { useLiveQuotes } from "@/hooks/useLiveStockData";
+import { topPicks } from "@/data/mockData";
+import { useMarketData } from "@/hooks/useMarketData";
 
 const filters = ["All", "IT", "Banking", "Energy", "Telecom", "Infra"];
 
 const Dashboard = () => {
   const [activeFilter, setActiveFilter] = useState("All");
-
-  const stockSymbols = useMemo(() => topPicks.map((s) => s.symbol), []);
-  const { data: liveData, isError: isLiveError } = useLiveQuotes(stockSymbols);
-
-  const isLive = !!liveData && !isLiveError;
+  const { isLive, isError, liveData, niftyValue, niftyChange, sensexValue, sensexChange, sentiment } = useMarketData();
 
   const enrichedPicks = useMemo(() => {
     if (!liveData?.stocks) return topPicks;
@@ -28,14 +24,6 @@ const Dashboard = () => {
       return { ...stock, cmp: live.cmp, change: live.change, changePct: live.changePct };
     });
   }, [liveData]);
-
-  const liveNifty = liveData?.indices?.nifty;
-  const liveSensex = liveData?.indices?.sensex;
-
-  const nVal = liveNifty?.value ?? niftyValue;
-  const nChg = liveNifty?.changePct ?? niftyChange;
-  const sVal = liveSensex?.value ?? sensexValue;
-  const sChg = liveSensex?.changePct ?? sensexChange;
 
   const filtered =
     activeFilter === "All" ? enrichedPicks : enrichedPicks.filter((s) => s.sector === activeFilter);
@@ -56,7 +44,7 @@ const Dashboard = () => {
           ) : (
             <span className="flex items-center gap-1.5 rounded-full bg-muted px-2.5 py-1 text-[10px] font-medium text-muted-foreground sm:px-3 sm:text-xs">
               <WifiOff className="h-3 w-3" />
-              {isLiveError ? "Mock data" : "Loading..."}
+              {isError ? "Data unavailable" : "Loading..."}
             </span>
           )}
         </div>
@@ -66,22 +54,34 @@ const Dashboard = () => {
           <div className="glass-card rounded-xl p-4 sm:p-5">
             <p className="text-[10px] font-medium text-muted-foreground sm:text-xs">Market Sentiment</p>
             <div className="mt-2">
-              <SentimentBadge sentiment={marketSentiment} size="md" />
+              <SentimentBadge sentiment={sentiment} size="md" />
             </div>
           </div>
           <div className="glass-card rounded-xl p-4 sm:p-5">
             <p className="text-[10px] font-medium text-muted-foreground sm:text-xs">NIFTY 50</p>
-            <p className="mt-1 text-xl font-bold font-mono sm:text-2xl">{nVal.toLocaleString("en-IN", { maximumFractionDigits: 2 })}</p>
-            <p className={`text-xs font-semibold sm:text-sm ${nChg >= 0 ? "text-bullish" : "text-bearish"}`}>
-              {nChg >= 0 ? "+" : ""}{nChg.toFixed(2)}%
-            </p>
+            {niftyValue > 0 ? (
+              <>
+                <p className="mt-1 text-xl font-bold font-mono sm:text-2xl">{niftyValue.toLocaleString("en-IN", { maximumFractionDigits: 2 })}</p>
+                <p className={`text-xs font-semibold sm:text-sm ${niftyChange >= 0 ? "text-bullish" : "text-bearish"}`}>
+                  {niftyChange >= 0 ? "+" : ""}{niftyChange.toFixed(2)}%
+                </p>
+              </>
+            ) : (
+              <p className="mt-1 text-sm text-muted-foreground">Loading...</p>
+            )}
           </div>
           <div className="glass-card rounded-xl p-4 sm:p-5">
             <p className="text-[10px] font-medium text-muted-foreground sm:text-xs">SENSEX</p>
-            <p className="mt-1 text-xl font-bold font-mono sm:text-2xl">{sVal.toLocaleString("en-IN", { maximumFractionDigits: 2 })}</p>
-            <p className={`text-xs font-semibold sm:text-sm ${sChg >= 0 ? "text-bullish" : "text-bearish"}`}>
-              {sChg >= 0 ? "+" : ""}{sChg.toFixed(2)}%
-            </p>
+            {sensexValue > 0 ? (
+              <>
+                <p className="mt-1 text-xl font-bold font-mono sm:text-2xl">{sensexValue.toLocaleString("en-IN", { maximumFractionDigits: 2 })}</p>
+                <p className={`text-xs font-semibold sm:text-sm ${sensexChange >= 0 ? "text-bullish" : "text-bearish"}`}>
+                  {sensexChange >= 0 ? "+" : ""}{sensexChange.toFixed(2)}%
+                </p>
+              </>
+            ) : (
+              <p className="mt-1 text-sm text-muted-foreground">Loading...</p>
+            )}
           </div>
         </div>
 
