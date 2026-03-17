@@ -50,6 +50,7 @@ function makeDefaultStock(symbol: string): StockPick {
 const StockDetail = () => {
   const { id } = useParams();
   const [predictionDays, setPredictionDays] = useState(1);
+  const { sentiment } = useMarketData();
 
   const mockStock = allStocks.find(s => s.id === id || s.symbol === id);
   const symbol = mockStock?.symbol || id || "";
