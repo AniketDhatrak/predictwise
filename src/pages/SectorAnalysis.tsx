@@ -53,11 +53,16 @@ const SectorAnalysisPage = () => {
           },
           body: JSON.stringify({
             action: "sector_analysis",
-            stocks: allStocks.map((s) => ({
-              symbol: s.symbol, name: s.name, sector: s.sector, cmp: s.cmp,
-              changePct: s.changePct, fundamentals: s.fundamentals,
-              technicals: s.technicals, sentimentScore: s.sentimentScore,
-            })),
+            stocks: allStocks.map((s) => {
+              const live = liveData?.stocks?.[s.symbol];
+              return {
+                symbol: s.symbol, name: s.name, sector: s.sector,
+                cmp: live?.cmp ?? s.cmp,
+                changePct: live?.changePct ?? s.changePct,
+                fundamentals: s.fundamentals,
+                technicals: s.technicals, sentimentScore: s.sentimentScore,
+              };
+            }),
             marketData: { sectors },
           }),
         }
