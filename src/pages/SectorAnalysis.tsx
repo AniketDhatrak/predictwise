@@ -7,7 +7,8 @@ import {
 import ReactMarkdown from "react-markdown";
 import Navbar from "@/components/Navbar";
 import AIChatPanel from "@/components/AIChatPanel";
-import { allStocks, sectors } from "@/data/mockData";
+import { allStocks } from "@/data/mockData";
+import { useMarketData } from "@/hooks/useMarketData";
 
 interface SectorAnalysis {
   sector: string;
