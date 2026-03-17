@@ -1,5 +1,5 @@
 import { useState, useCallback, useEffect } from "react";
-import { allStocks, sectors, marketSentiment, niftyValue, niftyChange, sensexValue, sensexChange } from "@/data/mockData";
+import { allStocks } from "@/data/mockData";
 import { supabase } from "@/integrations/supabase/client";
 
 export type ChatMessage = {
@@ -33,14 +33,13 @@ function getOrCreateSessionId() {
   return generated;
 }
 
+/**
+ * Build stock context from live data stored in window cache, or minimal catalog data.
+ * The chat edge function uses this as grounding context.
+ */
 function buildStockContext(userMessage?: string): string {
-  const marketOverview = `Market Sentiment: ${marketSentiment}
-NIFTY 50: ${niftyValue.toLocaleString("en-IN")} (${niftyChange > 0 ? "+" : ""}${niftyChange}%)
-SENSEX: ${sensexValue.toLocaleString("en-IN")} (${sensexChange > 0 ? "+" : ""}${sensexChange}%)`;
-
-  const sectorSummary = sectors
-    .map((s) => `${s.name}: ${s.change > 0 ? "+" : ""}${s.change}% (${s.momentum})`)
-    .join("\n");
+  // Use minimal catalog info; prices come from live API on the backend
+  const marketOverview = `Market data is sourced from live APIs. Do not assume static values.`;
 
   let relevantStocks = allStocks;
   if (userMessage) {
@@ -58,11 +57,11 @@ SENSEX: ${sensexValue.toLocaleString("en-IN")} (${sensexChange > 0 ? "+" : ""}${
   const stockData = relevantStocks
     .map(
       (s) =>
-        `${s.symbol} (${s.name}) - Sector: ${s.sector}, CMP: ₹${s.cmp.toLocaleString("en-IN")}, Change: ${s.changePct > 0 ? "+" : ""}${s.changePct}%, AI Score: ${s.aiScore}%, Risk: ${s.riskLevel}, ROE: ${s.fundamentals.roe}%, ROCE: ${s.fundamentals.roce}%, Revenue Growth: ${s.fundamentals.revenueGrowth}%, Profit Growth: ${s.fundamentals.profitGrowth}%, D/E: ${s.fundamentals.debtToEquity}, RSI: ${s.technicals.rsi}, 20DMA: ₹${s.technicals.ma20}, 50DMA: ₹${s.technicals.ma50}, 200DMA: ₹${s.technicals.ma200}, Volume Breakout: ${s.technicals.volumeBreakout ? "Yes" : "No"}, Sentiment: ${s.sentimentScore}%, Expected Returns: 1M=${s.expectedReturn1M}%, 3M=${s.expectedReturn3M}%, 1Y=${s.expectedReturn1Y}%`
+        `${s.symbol} (${s.name}) - Sector: ${s.sector}, Risk: ${s.riskLevel}`
     )
     .join("\n");
 
-  return `${marketOverview}\n\nSector Performance:\n${sectorSummary}\n\nStock Data:\n${stockData}`;
+  return `${marketOverview}\n\nAvailable Stocks:\n${stockData}`;
 }
 
 async function getAuthHeader() {
@@ -108,7 +107,7 @@ export function useStockChat() {
           setMessages(safeMessages);
         }
       } catch {
-        // Ignore silent history load failures to keep chat usable.
+        // Ignore silent history load failures
       } finally {
         setIsHistoryLoading(false);
       }
@@ -261,7 +260,7 @@ export function useStockChat() {
         }),
       });
     } catch {
-      // Ignore clear errors in UI; local clear is enough for UX.
+      // Ignore clear errors
     } finally {
       setConversationId(null);
       removeStoredValue(CHAT_CONVERSATION_KEY);

@@ -7,7 +7,8 @@ import {
 import ReactMarkdown from "react-markdown";
 import Navbar from "@/components/Navbar";
 import AIChatPanel from "@/components/AIChatPanel";
-import { allStocks, sectors } from "@/data/mockData";
+import { allStocks } from "@/data/mockData";
+import { useMarketData } from "@/hooks/useMarketData";
 
 interface SectorAnalysis {
   sector: string;
@@ -30,6 +31,7 @@ const trendColors: Record<string, string> = {
 };
 
 const SectorAnalysisPage = () => {
+  const { sectors, liveData } = useMarketData();
   const [sectorData, setSectorData] = useState<SectorAnalysis[] | null>(null);
   const [overallSummary, setOverallSummary] = useState("");
   const [isLoading, setIsLoading] = useState(false);
@@ -51,11 +53,16 @@ const SectorAnalysisPage = () => {
           },
           body: JSON.stringify({
             action: "sector_analysis",
-            stocks: allStocks.map((s) => ({
-              symbol: s.symbol, name: s.name, sector: s.sector, cmp: s.cmp,
-              changePct: s.changePct, fundamentals: s.fundamentals,
-              technicals: s.technicals, sentimentScore: s.sentimentScore,
-            })),
+            stocks: allStocks.map((s) => {
+              const live = liveData?.stocks?.[s.symbol];
+              return {
+                symbol: s.symbol, name: s.name, sector: s.sector,
+                cmp: live?.cmp ?? s.cmp,
+                changePct: live?.changePct ?? s.changePct,
+                fundamentals: s.fundamentals,
+                technicals: s.technicals, sentimentScore: s.sentimentScore,
+              };
+            }),
             marketData: { sectors },
           }),
         }

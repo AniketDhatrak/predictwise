@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
-import { allStocks, sectors, niftyValue, niftyChange, sensexValue, sensexChange } from "@/data/mockData";
-import { useLiveQuotes } from "@/hooks/useLiveStockData";
+import { allStocks } from "@/data/mockData";
+import { useMarketData } from "@/hooks/useMarketData";
 
 const INTEL_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/market-intelligence`;
 const AUTH_HEADER = `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`;
@@ -36,112 +36,104 @@ function buildStocksPayload(liveData?: any) {
   });
 }
 
-function buildMarketData(liveData?: any) {
-  const nifty = liveData?.indices?.nifty;
-  const sensex = liveData?.indices?.sensex;
+function buildMarketData(marketData: ReturnType<typeof useMarketData>) {
   return {
-    niftyValue: nifty?.value ?? niftyValue,
-    niftyChangePct: nifty?.changePct ?? niftyChange,
-    sensexValue: sensex?.value ?? sensexValue,
-    sensexChangePct: sensex?.changePct ?? sensexChange,
-    sectors,
+    niftyValue: marketData.niftyValue,
+    niftyChangePct: marketData.niftyChange,
+    sensexValue: marketData.sensexValue,
+    sensexChangePct: marketData.sensexChange,
+    sectors: marketData.sectors,
   };
 }
 
+// Alias exports to match consumer imports
 export function useSwingScanner() {
-  const symbols = allStocks.map((s) => s.symbol);
-  const { data: liveData } = useLiveQuotes(symbols);
-
+  const marketData = useMarketData();
   return useQuery({
-    queryKey: ["swing-scan", !!liveData],
-    queryFn: () => fetchIntelligence("swing_scan", {
-      stocks: buildStocksPayload(liveData),
-      marketData: buildMarketData(liveData),
-    }),
+    queryKey: ["swing-trade-scanner", marketData.isLive],
+    queryFn: () => {
+      const stocks = buildStocksPayload(marketData.liveData);
+      const market = buildMarketData(marketData);
+      return fetchIntelligence("swing_trade_scanner", { stocks, market });
+    },
+    enabled: marketData.isLive,
     staleTime: 10 * 60_000,
     retry: 1,
-    enabled: true,
   });
 }
+export const useSwingTradeScanner = useSwingScanner;
 
 export function useCompounderScanner() {
-  const symbols = allStocks.map((s) => s.symbol);
-  const { data: liveData } = useLiveQuotes(symbols);
-
+  const marketData = useMarketData();
   return useQuery({
-    queryKey: ["compounder-scan", !!liveData],
-    queryFn: () => fetchIntelligence("compounder_scan", {
-      stocks: buildStocksPayload(liveData),
-    }),
+    queryKey: ["compound-finder", marketData.isLive],
+    queryFn: () => {
+      const stocks = buildStocksPayload(marketData.liveData);
+      return fetchIntelligence("compounder_finder", { stocks });
+    },
+    enabled: marketData.isLive,
     staleTime: 10 * 60_000,
     retry: 1,
-    enabled: true,
   });
 }
+export const useCompoundFinder = useCompounderScanner;
 
 export function useAnomalyDetector() {
-  const symbols = allStocks.map((s) => s.symbol);
-  const { data: liveData } = useLiveQuotes(symbols);
-
+  const marketData = useMarketData();
   return useQuery({
-    queryKey: ["anomaly-detect", !!liveData],
-    queryFn: () => fetchIntelligence("anomaly_detect", {
-      stocks: buildStocksPayload(liveData),
-    }),
+    queryKey: ["anomaly-detector", marketData.isLive],
+    queryFn: () => {
+      const stocks = buildStocksPayload(marketData.liveData);
+      return fetchIntelligence("anomaly_detector", { stocks });
+    },
+    enabled: marketData.isLive,
     staleTime: 10 * 60_000,
     retry: 1,
-    enabled: true,
   });
 }
 
 export function useMarketRisk() {
-  const symbols = allStocks.map((s) => s.symbol);
-  const { data: liveData } = useLiveQuotes(symbols);
-
+  const marketData = useMarketData();
   return useQuery({
-    queryKey: ["market-risk", !!liveData],
-    queryFn: () => fetchIntelligence("market_risk", {
-      stocks: buildStocksPayload(liveData),
-      marketData: buildMarketData(liveData),
-    }),
+    queryKey: ["market-risk", marketData.isLive],
+    queryFn: () => {
+      const stocks = buildStocksPayload(marketData.liveData);
+      const market = buildMarketData(marketData);
+      return fetchIntelligence("market_risk_indicator", { stocks, market });
+    },
+    enabled: marketData.isLive,
     staleTime: 10 * 60_000,
     retry: 1,
-    enabled: true,
+  });
+}
+export const useMarketRiskIndicator = useMarketRisk;
+
+export function usePortfolioOptimizer(holdings?: any[]) {
+  const marketData = useMarketData();
+  return useQuery({
+    queryKey: ["portfolio-optimizer", holdings, marketData.isLive],
+    queryFn: () => {
+      const stocks = buildStocksPayload(marketData.liveData);
+      const market = buildMarketData(marketData);
+      return fetchIntelligence("portfolio_optimizer", { holdings, stocks, market });
+    },
+    enabled: marketData.isLive && !!holdings && holdings.length > 0,
+    staleTime: 10 * 60_000,
+    retry: 1,
   });
 }
 
-export function usePortfolioOptimizer(portfolio: { symbol: string; quantity: number; avgPrice: number; currentPrice?: number }[]) {
+export function useInvestmentSuggestion(budget: number, risk: string, mode: string, portfolio: any[], enabled: boolean) {
+  const marketData = useMarketData();
   return useQuery({
-    queryKey: ["portfolio-optimize", portfolio],
-    queryFn: () => fetchIntelligence("optimize_portfolio", { portfolio }),
-    staleTime: 5 * 60_000,
+    queryKey: ["investment-suggestion", budget, risk, mode, portfolio.length, marketData.isLive],
+    queryFn: () => {
+      const stocks = buildStocksPayload(marketData.liveData);
+      const market = buildMarketData(marketData);
+      return fetchIntelligence("investment_suggestion", { budget, risk, mode, portfolio, stocks, market });
+    },
+    enabled: enabled && marketData.isLive,
+    staleTime: 10 * 60_000,
     retry: 1,
-    enabled: portfolio.length > 0,
-  });
-}
-
-export function useInvestmentSuggestion(
-  budget: number,
-  riskPreference: string,
-  investmentMode: string,
-  portfolio: { symbol: string; quantity: number; avgPrice: number; currentPrice?: number }[],
-  enabled: boolean,
-) {
-  const symbols = allStocks.map((s) => s.symbol);
-  const { data: liveData } = useLiveQuotes(symbols);
-
-  return useQuery({
-    queryKey: ["invest-suggest", budget, riskPreference, investmentMode, portfolio.length, !!liveData],
-    queryFn: () => fetchIntelligence("invest_suggest", {
-      budget,
-      riskPreference,
-      investmentMode,
-      portfolio,
-      stocks: buildStocksPayload(liveData),
-      marketData: buildMarketData(liveData),
-    }),
-    staleTime: 5 * 60_000,
-    retry: 1,
-    enabled,
   });
 }

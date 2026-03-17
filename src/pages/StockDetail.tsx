@@ -11,7 +11,8 @@ import PredictionInsightCards from "@/components/PredictionInsightCards";
 import EnsembleBreakdown from "@/components/EnsembleBreakdown";
 import PredictionAccuracyPanel from "@/components/PredictionAccuracyPanel";
 import BacktestingPanel from "@/components/BacktestingPanel";
-import { allStocks, marketSentiment, type StockPick } from "@/data/mockData";
+import { allStocks, type StockPick } from "@/data/mockData";
+import { useMarketData } from "@/hooks/useMarketData";
 import { useLiveQuotes, useLiveChart } from "@/hooks/useLiveStockData";
 import { useStockPrediction } from "@/hooks/useStockPrediction";
 import { isMarketClosed, getNextSessionLabel } from "@/lib/marketHolidays";
@@ -49,6 +50,7 @@ function makeDefaultStock(symbol: string): StockPick {
 const StockDetail = () => {
   const { id } = useParams();
   const [predictionDays, setPredictionDays] = useState(1);
+  const { sentiment } = useMarketData();
 
   const mockStock = allStocks.find(s => s.id === id || s.symbol === id);
   const symbol = mockStock?.symbol || id || "";
@@ -265,7 +267,7 @@ const StockDetail = () => {
                   </div>
                   <div className="flex items-center justify-between">
                     <span className="text-xs text-muted-foreground sm:text-sm">Market Sentiment</span>
-                    <SentimentBadge sentiment={marketSentiment} size="sm" />
+                    <SentimentBadge sentiment={sentiment} size="sm" />
                   </div>
                 </div>
 

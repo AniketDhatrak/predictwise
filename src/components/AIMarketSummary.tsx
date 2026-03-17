@@ -1,29 +1,32 @@
 import { useState, useCallback } from "react";
 import { Sparkles, RefreshCw } from "lucide-react";
 import ReactMarkdown from "react-markdown";
-import { allStocks, sectors, marketSentiment, niftyValue, niftyChange, sensexValue, sensexChange } from "@/data/mockData";
+import { useMarketData } from "@/hooks/useMarketData";
 
 const AIMarketSummary = () => {
   const [summary, setSummary] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [hasFetched, setHasFetched] = useState(false);
+  const { isLive, liveData, niftyValue, niftyChange, sensexValue, sensexChange, sentiment, sectors } = useMarketData();
 
   const fetchSummary = useCallback(async () => {
+    if (!isLive || !liveData?.stocks) return;
     setIsLoading(true);
     setHasFetched(true);
     setSummary("");
 
-    const topGainers = [...allStocks].sort((a, b) => b.changePct - a.changePct).slice(0, 3);
-    const topLosers = [...allStocks].sort((a, b) => a.changePct - b.changePct).slice(0, 3);
+    const stocks = Object.values(liveData.stocks).filter((s) => s.cmp > 0);
+    const topGainers = [...stocks].sort((a, b) => b.changePct - a.changePct).slice(0, 3);
+    const topLosers = [...stocks].sort((a, b) => a.changePct - b.changePct).slice(0, 3);
 
     const prompt = `Give a brief daily market summary (100 words max) for Indian markets today.
 
-NIFTY: ${niftyValue} (${niftyChange > 0 ? "+" : ""}${niftyChange}%), SENSEX: ${sensexValue} (${sensexChange > 0 ? "+" : ""}${sensexChange}%)
-Sentiment: ${marketSentiment}
-Top gainers: ${topGainers.map(s => `${s.symbol} +${s.changePct}%`).join(", ")}
-Top losers: ${topLosers.map(s => `${s.symbol} ${s.changePct}%`).join(", ")}
-Strong sectors: ${sectors.filter(s => s.momentum === "Strong").map(s => s.name).join(", ")}
-Weak sectors: ${sectors.filter(s => s.momentum === "Weak").map(s => s.name).join(", ")}
+NIFTY: ${niftyValue.toLocaleString("en-IN")} (${niftyChange > 0 ? "+" : ""}${niftyChange.toFixed(2)}%), SENSEX: ${sensexValue.toLocaleString("en-IN")} (${sensexChange > 0 ? "+" : ""}${sensexChange.toFixed(2)}%)
+Sentiment: ${sentiment}
+Top gainers: ${topGainers.map(s => `${s.symbol} ${s.changePct > 0 ? '+' : ''}${s.changePct.toFixed(2)}%`).join(", ")}
+Top losers: ${topLosers.map(s => `${s.symbol} ${s.changePct.toFixed(2)}%`).join(", ")}
+Strong sectors: ${sectors.filter(s => s.momentum === "Strong").map(s => `${s.name} +${s.change}%`).join(", ") || "None"}
+Weak sectors: ${sectors.filter(s => s.momentum === "Weak").map(s => `${s.name} ${s.change}%`).join(", ") || "None"}
 
 Be conversational and insightful. No disclaimers needed.`;
 
@@ -81,7 +84,7 @@ Be conversational and insightful. No disclaimers needed.`;
     } finally {
       setIsLoading(false);
     }
-  }, []);
+  }, [isLive, liveData, niftyValue, niftyChange, sensexValue, sensexChange, sentiment, sectors]);
 
   return (
     <div className="glass-card rounded-xl p-5">
@@ -92,7 +95,7 @@ Be conversational and insightful. No disclaimers needed.`;
         </h3>
         <button
           onClick={fetchSummary}
-          disabled={isLoading}
+          disabled={isLoading || !isLive}
           className="flex items-center gap-1 rounded-lg px-2 py-1 text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-50"
         >
           <RefreshCw className={`h-3 w-3 ${isLoading ? "animate-spin" : ""}`} />
@@ -100,7 +103,11 @@ Be conversational and insightful. No disclaimers needed.`;
         </button>
       </div>
 
-      {!hasFetched ? (
+      {!isLive ? (
+        <p className="text-sm text-muted-foreground">
+          Waiting for live market data...
+        </p>
+      ) : !hasFetched ? (
         <p className="text-sm text-muted-foreground">
           Click "Generate" to get an AI-powered market overview for today.
         </p>
