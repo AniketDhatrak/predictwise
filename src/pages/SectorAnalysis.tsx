@@ -31,6 +31,7 @@ const trendColors: Record<string, string> = {
 };
 
 const SectorAnalysisPage = () => {
+  const { sectors, liveData } = useMarketData();
   const [sectorData, setSectorData] = useState<SectorAnalysis[] | null>(null);
   const [overallSummary, setOverallSummary] = useState("");
   const [isLoading, setIsLoading] = useState(false);
