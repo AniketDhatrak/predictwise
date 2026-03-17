@@ -267,7 +267,7 @@ const StockDetail = () => {
                   </div>
                   <div className="flex items-center justify-between">
                     <span className="text-xs text-muted-foreground sm:text-sm">Market Sentiment</span>
-                    <SentimentBadge sentiment={marketSentiment} size="sm" />
+                    <SentimentBadge sentiment={sentiment} size="sm" />
                   </div>
                 </div>
 
