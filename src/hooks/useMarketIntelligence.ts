@@ -46,7 +46,8 @@ function buildMarketData(marketData: ReturnType<typeof useMarketData>) {
   };
 }
 
-export function useSwingTradeScanner() {
+// Alias exports to match consumer imports
+export function useSwingScanner() {
   const marketData = useMarketData();
   return useQuery({
     queryKey: ["swing-trade-scanner", marketData.isLive],
@@ -60,8 +61,9 @@ export function useSwingTradeScanner() {
     retry: 1,
   });
 }
+export const useSwingTradeScanner = useSwingScanner;
 
-export function useCompoundFinder() {
+export function useCompounderScanner() {
   const marketData = useMarketData();
   return useQuery({
     queryKey: ["compound-finder", marketData.isLive],
@@ -74,6 +76,7 @@ export function useCompoundFinder() {
     retry: 1,
   });
 }
+export const useCompoundFinder = useCompounderScanner;
 
 export function useAnomalyDetector() {
   const marketData = useMarketData();
@@ -89,7 +92,7 @@ export function useAnomalyDetector() {
   });
 }
 
-export function useMarketRiskIndicator() {
+export function useMarketRisk() {
   const marketData = useMarketData();
   return useQuery({
     queryKey: ["market-risk", marketData.isLive],
@@ -103,15 +106,34 @@ export function useMarketRiskIndicator() {
     retry: 1,
   });
 }
+export const useMarketRiskIndicator = useMarketRisk;
 
-export function usePortfolioOptimizer() {
+export function usePortfolioOptimizer(holdings?: any[]) {
   const marketData = useMarketData();
-  return {
-    analyze: async (holdings: any[]) => {
+  return useQuery({
+    queryKey: ["portfolio-optimizer", holdings, marketData.isLive],
+    queryFn: () => {
       const stocks = buildStocksPayload(marketData.liveData);
       const market = buildMarketData(marketData);
       return fetchIntelligence("portfolio_optimizer", { holdings, stocks, market });
     },
-    isLive: marketData.isLive,
-  };
+    enabled: marketData.isLive && !!holdings && holdings.length > 0,
+    staleTime: 10 * 60_000,
+    retry: 1,
+  });
+}
+
+export function useInvestmentSuggestion(budget: number, risk: string, mode: string, portfolio: any[], enabled: boolean) {
+  const marketData = useMarketData();
+  return useQuery({
+    queryKey: ["investment-suggestion", budget, risk, mode, portfolio.length, marketData.isLive],
+    queryFn: () => {
+      const stocks = buildStocksPayload(marketData.liveData);
+      const market = buildMarketData(marketData);
+      return fetchIntelligence("investment_suggestion", { budget, risk, mode, portfolio, stocks, market });
+    },
+    enabled: enabled && marketData.isLive,
+    staleTime: 10 * 60_000,
+    retry: 1,
+  });
 }
