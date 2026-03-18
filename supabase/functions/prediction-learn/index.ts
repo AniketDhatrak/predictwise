@@ -7,6 +7,9 @@ const corsHeaders = {
     "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
 
+// Exponential decay factor — recent errors matter more
+const DECAY_FACTOR = 0.85;
+
 serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
@@ -49,7 +52,7 @@ serve(async (req) => {
           mae, mape,
         }).eq("id", pred.id);
 
-        // Update per-model weights
+        // Update per-model weights with exponential decay
         if (pred.model_breakdown && typeof pred.model_breakdown === "object") {
           for (const [modelName, modelPred] of Object.entries(pred.model_breakdown as Record<string, any>)) {
             if (!modelPred?.predictedPrice) continue;
@@ -64,10 +67,13 @@ serve(async (req) => {
 
             if (existing) {
               const newCount = existing.prediction_count + 1;
-              const newCumError = existing.cumulative_error + modelError;
-              const rawWeight = 1 / (1 + newCumError / newCount);
+              // Exponential decay: recent errors weighted more
+              const decayedError = existing.cumulative_error * DECAY_FACTOR + modelError;
+              // Weight inversely proportional to average error, with decay
+              const avgError = decayedError / (1 + (newCount - 1) * (1 - DECAY_FACTOR));
+              const rawWeight = 1 / (1 + avgError);
               await supabase.from("model_weights").update({
-                cumulative_error: newCumError,
+                cumulative_error: decayedError,
                 prediction_count: newCount,
                 weight: rawWeight,
                 last_updated: new Date().toISOString(),
@@ -86,8 +92,10 @@ serve(async (req) => {
           const { data: allWeights } = await supabase.from("model_weights").select("*").eq("symbol", symbol);
           if (allWeights && allWeights.length > 0) {
             const total = allWeights.reduce((s: number, w: any) => s + w.weight, 0);
-            for (const w of allWeights) {
-              await supabase.from("model_weights").update({ weight: w.weight / total }).eq("id", w.id);
+            if (total > 0) {
+              for (const w of allWeights) {
+                await supabase.from("model_weights").update({ weight: w.weight / total }).eq("id", w.id);
+              }
             }
           }
         }
@@ -124,7 +132,6 @@ serve(async (req) => {
         .order("predicted_at", { ascending: false })
         .limit(30);
 
-      // Calculate time-period accuracy scores
       const now = Date.now();
       const accuracyByPeriod = calcPeriodAccuracy(recentPreds || [], now);
 
@@ -133,7 +140,6 @@ serve(async (req) => {
 
     // ─── ACTION: dashboard (global AI stats) ───
     if (action === "dashboard") {
-      // Total predictions
       const { count: totalPredictions } = await supabase
         .from("predictions")
         .select("*", { count: "exact", head: true });
@@ -143,7 +149,6 @@ serve(async (req) => {
         .select("*", { count: "exact", head: true })
         .not("actual_price", "is", null);
 
-      // Average error across all evaluated predictions
       const { data: allEvaluated } = await supabase
         .from("predictions")
         .select("symbol, predicted_price, actual_price, mae, mape, predicted_at, confidence, signal")
@@ -155,7 +160,6 @@ serve(async (req) => {
         ? allEvaluated.reduce((s: number, p: any) => s + (Number(p.mape) || 0), 0) / allEvaluated.length
         : 0;
 
-      // Per-symbol accuracy for leaderboard
       const symbolMap: Record<string, { totalMape: number; count: number }> = {};
       for (const p of (allEvaluated || [])) {
         if (!symbolMap[p.symbol]) symbolMap[p.symbol] = { totalMape: 0, count: 0 };
@@ -172,7 +176,6 @@ serve(async (req) => {
         }))
         .sort((a, b) => b.accuracy - a.accuracy);
 
-      // Recent daily results (last 7 verified predictions)
       const dailyResults = (allEvaluated || []).slice(0, 10).map((p: any) => ({
         symbol: p.symbol,
         predictedPrice: Number(p.predicted_price),
@@ -184,7 +187,6 @@ serve(async (req) => {
         confidence: Number(p.confidence) || 0,
       }));
 
-      // AI vs Market (latest prediction for a major index/stock)
       const { data: latestPred } = await supabase
         .from("predictions")
         .select("symbol, predicted_price, actual_price, mape, predicted_at")
@@ -214,11 +216,10 @@ serve(async (req) => {
 
     // ─── ACTION: auto_evaluate (called by cron) ───
     if (action === "auto_evaluate") {
-      // Fetch all unresolved predictions older than 1 day
       const oneDayAgo = new Date(Date.now() - 86400_000).toISOString();
       const { data: openPreds } = await supabase
         .from("predictions")
-        .select("id, symbol, predicted_price, predicted_at")
+        .select("id, symbol, predicted_price, predicted_at, model_breakdown")
         .is("actual_price", null)
         .lt("predicted_at", oneDayAgo)
         .order("predicted_at", { ascending: true })
@@ -228,12 +229,10 @@ serve(async (req) => {
         return json({ message: "No predictions to evaluate" });
       }
 
-      // Group by symbol
       const symbols = [...new Set(openPreds.map((p: any) => p.symbol))];
       let totalUpdated = 0;
 
       for (const sym of symbols) {
-        // Fetch current price from stock-data function
         try {
           const stockResp = await fetch(`${supabaseUrl}/functions/v1/stock-data`, {
             method: "POST",
@@ -249,7 +248,6 @@ serve(async (req) => {
           const currentPrice = stockData?.stocks?.[sym]?.cmp;
           if (!currentPrice) continue;
 
-          // Update all open predictions for this symbol
           const symPreds = openPreds.filter((p: any) => p.symbol === sym);
           for (const pred of symPreds) {
             const mae = Math.abs(pred.predicted_price - currentPrice);
@@ -260,6 +258,52 @@ serve(async (req) => {
               actual_recorded_at: new Date().toISOString(),
               mae, mape,
             }).eq("id", pred.id);
+
+            // Update model weights with exponential decay
+            if (pred.model_breakdown && typeof pred.model_breakdown === "object") {
+              for (const [modelName, modelPred] of Object.entries(pred.model_breakdown as Record<string, any>)) {
+                if (!modelPred?.predictedPrice) continue;
+                const modelError = Math.abs(modelPred.predictedPrice - currentPrice) / currentPrice * 100;
+
+                const { data: existing } = await supabase
+                  .from("model_weights")
+                  .select("*")
+                  .eq("symbol", sym)
+                  .eq("model_name", modelName)
+                  .single();
+
+                if (existing) {
+                  const decayedError = existing.cumulative_error * DECAY_FACTOR + modelError;
+                  const newCount = existing.prediction_count + 1;
+                  const avgError = decayedError / (1 + (newCount - 1) * (1 - DECAY_FACTOR));
+                  await supabase.from("model_weights").update({
+                    cumulative_error: decayedError,
+                    prediction_count: newCount,
+                    weight: 1 / (1 + avgError),
+                    last_updated: new Date().toISOString(),
+                  }).eq("id", existing.id);
+                } else {
+                  await supabase.from("model_weights").insert({
+                    symbol: sym, model_name: modelName,
+                    weight: 1 / (1 + modelError),
+                    cumulative_error: modelError,
+                    prediction_count: 1,
+                  });
+                }
+              }
+
+              // Normalize
+              const { data: allW } = await supabase.from("model_weights").select("*").eq("symbol", sym);
+              if (allW && allW.length > 0) {
+                const total = allW.reduce((s: number, w: any) => s + w.weight, 0);
+                if (total > 0) {
+                  for (const w of allW) {
+                    await supabase.from("model_weights").update({ weight: w.weight / total }).eq("id", w.id);
+                  }
+                }
+              }
+            }
+
             totalUpdated++;
           }
 
@@ -323,6 +367,7 @@ async function recalcMetrics(supabase: any, symbol: string) {
 
 function calcPeriodAccuracy(preds: any[], now: number) {
   const periods = [
+    { label: "7d", ms: 7 * 86400_000 },
     { label: "30d", ms: 30 * 86400_000 },
     { label: "90d", ms: 90 * 86400_000 },
     { label: "180d", ms: 180 * 86400_000 },
