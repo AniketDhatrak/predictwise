@@ -69,7 +69,7 @@ export function useCompounderScanner() {
     queryKey: ["compound-finder", marketData.isLive],
     queryFn: () => {
       const stocks = buildStocksPayload(marketData.liveData);
-      return fetchIntelligence("compounder_finder", { stocks });
+      return fetchIntelligence("compounder_scan", { stocks });
     },
     enabled: marketData.isLive,
     staleTime: 10 * 60_000,
