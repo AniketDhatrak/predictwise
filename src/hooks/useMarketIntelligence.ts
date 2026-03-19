@@ -130,7 +130,7 @@ export function useInvestmentSuggestion(budget: number, risk: string, mode: stri
     queryFn: () => {
       const stocks = buildStocksPayload(marketData.liveData);
       const market = buildMarketData(marketData);
-      return fetchIntelligence("investment_suggestion", { budget, risk, mode, portfolio, stocks, market });
+      return fetchIntelligence("invest_suggest", { budget, riskPreference: risk, investmentMode: mode, portfolio, stocks, market });
     },
     enabled: enabled && marketData.isLive,
     staleTime: 10 * 60_000,
