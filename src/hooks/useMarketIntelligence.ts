@@ -84,7 +84,7 @@ export function useAnomalyDetector() {
     queryKey: ["anomaly-detector", marketData.isLive],
     queryFn: () => {
       const stocks = buildStocksPayload(marketData.liveData);
-      return fetchIntelligence("anomaly_detector", { stocks });
+      return fetchIntelligence("anomaly_detect", { stocks });
     },
     enabled: marketData.isLive,
     staleTime: 10 * 60_000,
