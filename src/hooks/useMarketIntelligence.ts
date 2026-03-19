@@ -115,7 +115,7 @@ export function usePortfolioOptimizer(holdings?: any[]) {
     queryFn: () => {
       const stocks = buildStocksPayload(marketData.liveData);
       const market = buildMarketData(marketData);
-      return fetchIntelligence("portfolio_optimizer", { holdings, stocks, market });
+      return fetchIntelligence("optimize_portfolio", { holdings, stocks, market });
     },
     enabled: marketData.isLive && !!holdings && holdings.length > 0,
     staleTime: 10 * 60_000,
