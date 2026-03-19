@@ -54,7 +54,7 @@ export function useSwingScanner() {
     queryFn: () => {
       const stocks = buildStocksPayload(marketData.liveData);
       const market = buildMarketData(marketData);
-      return fetchIntelligence("swing_trade_scanner", { stocks, market });
+      return fetchIntelligence("swing_scan", { stocks, market });
     },
     enabled: marketData.isLive,
     staleTime: 10 * 60_000,
