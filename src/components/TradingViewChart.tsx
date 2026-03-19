@@ -265,8 +265,12 @@ const TradingViewChart = ({
         const last = dedupedPrice[dedupedPrice.length - 1];
         bridgeData.push({ time: last.time, value: last.value });
       }
-      // Add AI predicted time slots
+      // Add AI predicted time slots — strictly filter to market hours (09:15-15:30 IST)
       for (const pred of intradayPred.predictions) {
+        const parts = pred.time.split(":").map(Number);
+        if (parts.length < 2) continue;
+        const totalMin = parts[0] * 60 + parts[1];
+        if (totalMin < 9 * 60 + 15 || totalMin > 15 * 60 + 30) continue;
         bridgeData.push({ time: timeStrToUnix(pred.time), value: pred.price });
       }
       const dedupedPred = deduplicateData(bridgeData);
