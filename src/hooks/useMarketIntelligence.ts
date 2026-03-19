@@ -99,7 +99,7 @@ export function useMarketRisk() {
     queryFn: () => {
       const stocks = buildStocksPayload(marketData.liveData);
       const market = buildMarketData(marketData);
-      return fetchIntelligence("market_risk_indicator", { stocks, market });
+      return fetchIntelligence("market_risk", { stocks, market });
     },
     enabled: marketData.isLive,
     staleTime: 10 * 60_000,
