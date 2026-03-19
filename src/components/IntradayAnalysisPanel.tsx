@@ -1,6 +1,6 @@
 import {
   TrendingUp, TrendingDown, Shield, Target, Activity, AlertTriangle, Zap,
-  BarChart3, ArrowUpRight, ArrowDownRight, Minus, Clock, Eye
+  BarChart3, ArrowUpRight, ArrowDownRight, Minus, Clock, Eye, RefreshCw
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -31,6 +31,18 @@ const signalIcons: Record<string, React.ReactNode> = {
   "Strong Sell": <ArrowDownRight className="h-4 w-4" />,
 };
 
+function classifyBreakout(breakout: IntradayPrediction["breakout"]): { label: string; color: string } {
+  if (!breakout?.detected) return { label: "No Breakout", color: "text-muted-foreground" };
+  const desc = (breakout.description || "").toLowerCase();
+  if (desc.includes("strong") || desc.includes("confirmed") || breakout.type === "volume_breakout") {
+    return { label: "Strong Breakout", color: "text-bullish" };
+  }
+  if (desc.includes("fake") || desc.includes("false") || desc.includes("trap")) {
+    return { label: "Fake Breakout", color: "text-bearish" };
+  }
+  return { label: "Weak Breakout", color: "text-neutral" };
+}
+
 const IntradayAnalysisPanel = ({
   prediction,
   currentPrice,
@@ -40,9 +52,21 @@ const IntradayAnalysisPanel = ({
   symbol,
 }: IntradayAnalysisPanelProps) => {
   const { analystSummary, keyLevels, signal, breakout, tradeSetup, momentum, priceRange, marketContext } = prediction;
+  const breakoutClass = classifyBreakout(breakout);
 
   return (
     <div className="space-y-4">
+      {/* Real-time update indicator */}
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-2">
+          <span className="h-2 w-2 rounded-full bg-bullish animate-pulse" />
+          <span className="text-[10px] text-muted-foreground font-medium">Live Intraday Analysis</span>
+        </div>
+        <span className="flex items-center gap-1 text-[10px] text-muted-foreground">
+          <RefreshCw className="h-2.5 w-2.5" /> Auto-refreshes every 5 min
+        </span>
+      </div>
+
       {/* Analyst Summary */}
       {analystSummary && (
         <Card className="border-primary/20 bg-primary/5">
@@ -136,7 +160,7 @@ const IntradayAnalysisPanel = ({
           </Card>
         )}
 
-        {/* Breakout Detection */}
+        {/* Breakout Detection with classification */}
         {breakout && (
           <Card className={breakout.detected ? "border-primary/30 bg-primary/5" : ""}>
             <CardHeader className="pb-2 pt-4 px-4">
@@ -148,9 +172,14 @@ const IntradayAnalysisPanel = ({
             <CardContent className="px-4 pb-4">
               {breakout.detected ? (
                 <div className="space-y-2">
-                  <Badge variant="outline" className="text-primary border-primary/30 bg-primary/10">
-                    {breakout.type.replace(/_/g, " ").replace(/\b\w/g, c => c.toUpperCase())}
-                  </Badge>
+                  <div className="flex items-center gap-2">
+                    <Badge variant="outline" className="text-primary border-primary/30 bg-primary/10">
+                      {breakout.type.replace(/_/g, " ").replace(/\b\w/g, c => c.toUpperCase())}
+                    </Badge>
+                    <Badge variant="outline" className={`${breakoutClass.color} border-current/20`}>
+                      {breakoutClass.label}
+                    </Badge>
+                  </div>
                   <p className="text-xs font-mono text-muted-foreground">Level: ₹{breakout.level.toLocaleString("en-IN", { maximumFractionDigits: 2 })}</p>
                   <p className="text-xs text-foreground leading-relaxed">{breakout.description}</p>
                 </div>
