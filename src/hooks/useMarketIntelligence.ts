@@ -54,7 +54,7 @@ export function useSwingScanner() {
     queryFn: () => {
       const stocks = buildStocksPayload(marketData.liveData);
       const market = buildMarketData(marketData);
-      return fetchIntelligence("swing_trade_scanner", { stocks, market });
+      return fetchIntelligence("swing_scan", { stocks, market });
     },
     enabled: marketData.isLive,
     staleTime: 10 * 60_000,
@@ -69,7 +69,7 @@ export function useCompounderScanner() {
     queryKey: ["compound-finder", marketData.isLive],
     queryFn: () => {
       const stocks = buildStocksPayload(marketData.liveData);
-      return fetchIntelligence("compounder_finder", { stocks });
+      return fetchIntelligence("compounder_scan", { stocks });
     },
     enabled: marketData.isLive,
     staleTime: 10 * 60_000,
@@ -84,7 +84,7 @@ export function useAnomalyDetector() {
     queryKey: ["anomaly-detector", marketData.isLive],
     queryFn: () => {
       const stocks = buildStocksPayload(marketData.liveData);
-      return fetchIntelligence("anomaly_detector", { stocks });
+      return fetchIntelligence("anomaly_detect", { stocks });
     },
     enabled: marketData.isLive,
     staleTime: 10 * 60_000,
@@ -99,7 +99,7 @@ export function useMarketRisk() {
     queryFn: () => {
       const stocks = buildStocksPayload(marketData.liveData);
       const market = buildMarketData(marketData);
-      return fetchIntelligence("market_risk_indicator", { stocks, market });
+      return fetchIntelligence("market_risk", { stocks, market });
     },
     enabled: marketData.isLive,
     staleTime: 10 * 60_000,
@@ -115,7 +115,7 @@ export function usePortfolioOptimizer(holdings?: any[]) {
     queryFn: () => {
       const stocks = buildStocksPayload(marketData.liveData);
       const market = buildMarketData(marketData);
-      return fetchIntelligence("portfolio_optimizer", { holdings, stocks, market });
+      return fetchIntelligence("optimize_portfolio", { holdings, stocks, market });
     },
     enabled: marketData.isLive && !!holdings && holdings.length > 0,
     staleTime: 10 * 60_000,
@@ -130,7 +130,7 @@ export function useInvestmentSuggestion(budget: number, risk: string, mode: stri
     queryFn: () => {
       const stocks = buildStocksPayload(marketData.liveData);
       const market = buildMarketData(marketData);
-      return fetchIntelligence("investment_suggestion", { budget, risk, mode, portfolio, stocks, market });
+      return fetchIntelligence("invest_suggest", { budget, riskPreference: risk, investmentMode: mode, portfolio, stocks, market });
     },
     enabled: enabled && marketData.isLive,
     staleTime: 10 * 60_000,
