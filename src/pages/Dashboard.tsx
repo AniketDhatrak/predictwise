@@ -93,6 +93,16 @@ const Dashboard = () => {
           <div>
             <div className="mb-4 flex flex-wrap items-center gap-2 sm:mb-6">
               <h2 className="mr-2 text-lg font-bold sm:mr-4 sm:text-xl">AI Recommended</h2>
+              {aiLoading && (
+                <span className="flex items-center gap-1 text-[10px] text-muted-foreground">
+                  <Loader2 className="h-3 w-3 animate-spin" /> Analyzing market...
+                </span>
+              )}
+              {isAIPowered && (
+                <span className="flex items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-[9px] font-semibold text-primary">
+                  <Sparkles className="h-2.5 w-2.5" /> Live AI Picks
+                </span>
+              )}
               <div className="flex flex-wrap gap-1.5 sm:gap-2">
                 {filters.map((f) => (
                   <button
