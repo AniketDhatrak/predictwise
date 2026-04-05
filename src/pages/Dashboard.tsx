@@ -119,6 +119,12 @@ const Dashboard = () => {
                 ))}
               </div>
             </div>
+            {isAIPowered && marketContext && (
+              <p className="mb-3 rounded-lg border border-primary/20 bg-primary/5 px-3 py-2 text-[10px] text-foreground/80 sm:text-xs">
+                <Sparkles className="mr-1 inline h-3 w-3 text-primary" />
+                {marketContext}
+              </p>
+            )}
             <div className="grid gap-3 sm:grid-cols-2 sm:gap-4">
               {filtered.map((stock) => (
                 <StockCard key={stock.id} stock={stock} />
