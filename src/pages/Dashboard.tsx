@@ -139,6 +139,7 @@ const Dashboard = () => {
           </div>
           <aside className="space-y-4 sm:space-y-6">
             <AIMarketSummary />
+            <SmartOpportunities />
             <SectorHeatmap />
           </aside>
         </div>

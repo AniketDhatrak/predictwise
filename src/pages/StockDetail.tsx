@@ -193,6 +193,15 @@ const StockDetail = () => {
             isMarketClosed={marketClosed}
             nextSessionLabel={nextSession}
           />
+
+          {intradayPred?.predictions && intradayChartData.length > 0 && (
+            <IntradayAccuracyTracker
+              predictions={intradayPred.predictions}
+              actualData={intradayChartData}
+              currentPrice={displayCmp}
+              closingPrediction={intradayPred.closingPrediction}
+            />
+          )}
         </div>
 
         <div className="grid gap-6 lg:grid-cols-[1fr_380px]">
