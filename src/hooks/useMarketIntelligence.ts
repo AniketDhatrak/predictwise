@@ -152,16 +152,3 @@ export function useInvestmentSuggestion(budget: number, risk: string, mode: stri
     retry: 1,
   });
 }
-  const marketData = useMarketData();
-  return useQuery({
-    queryKey: ["investment-suggestion", budget, risk, mode, portfolio.length, marketData.isLive],
-    queryFn: () => {
-      const stocks = buildStocksPayload(marketData.liveData);
-      const market = buildMarketData(marketData);
-      return fetchIntelligence("invest_suggest", { budget, riskPreference: risk, investmentMode: mode, portfolio, stocks, market });
-    },
-    enabled: enabled && marketData.isLive,
-    staleTime: 10 * 60_000,
-    retry: 1,
-  });
-}
