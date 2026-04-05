@@ -96,6 +96,15 @@ const StockDetail = () => {
     chartDataForPrediction
   );
 
+  const intradayChartData = intradayChart && intradayChart.length > 0 ? intradayChart : [];
+  const { data: intradayPred } = useIntradayPrediction(
+    symbol,
+    stock.name,
+    stock.sector,
+    intradayChartData,
+    stock.cmp > 0 && intradayChartData.length >= 3
+  );
+
   const marketClosed = isMarketClosed();
   const nextSession = getNextSessionLabel();
 
