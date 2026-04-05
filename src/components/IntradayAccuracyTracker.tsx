@@ -63,7 +63,7 @@ function computeMetrics(
   return { mae, directionAccuracy, deviation, matchedPoints: matched, timeline };
 }
 
-const IntradayAccuracyTracker = ({ predictions, actualData, currentPrice, closingPrediction }: Props) => {
+const IntradayAccuracyTracker = ({ predictions, actualData, currentPrice, closingPrediction: _closingPrediction }: Props) => {
   const metrics = useMemo(
     () => computeMetrics(predictions, actualData),
     [predictions, actualData]

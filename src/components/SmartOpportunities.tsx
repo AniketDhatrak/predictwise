@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { Gem, TrendingDown, ArrowUpRight, Loader2, Shield, AlertTriangle, Zap, Sparkles } from "lucide-react";
+import { Gem, TrendingDown, ArrowUpRight, Loader2, Sparkles } from "lucide-react";
 import { useSmartOpportunities } from "@/hooks/useMarketIntelligence";
 
 const riskColors = {
