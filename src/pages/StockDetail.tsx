@@ -59,6 +59,7 @@ const StockDetail = () => {
 
   const { data: liveData, isError: isLiveError, isLoading: isQuoteLoading } = useLiveQuotes(symbol ? [symbol] : []);
   const { data: liveChart } = useLiveChart(symbol, "3mo");
+  const { data: intradayChart } = useLiveChart(symbol, "1d");
 
   const liveStock = liveData?.stocks?.[symbol];
   const isLive = !!liveStock;
