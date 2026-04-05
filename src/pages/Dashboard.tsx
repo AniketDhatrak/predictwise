@@ -1,5 +1,5 @@
 import { useState, useMemo } from "react";
-import { Wifi, WifiOff } from "lucide-react";
+import { Wifi, WifiOff, Sparkles, Loader2 } from "lucide-react";
 import Navbar from "@/components/Navbar";
 import MarketTicker from "@/components/MarketTicker";
 import StockCard from "@/components/StockCard";
@@ -9,21 +9,25 @@ import AIMarketSummary from "@/components/AIMarketSummary";
 import AIChatPanel from "@/components/AIChatPanel";
 import { topPicks } from "@/data/mockData";
 import { useMarketData } from "@/hooks/useMarketData";
+import { useDynamicTopPicks } from "@/hooks/useAITopPicks";
 
 const filters = ["All", "IT", "Banking", "Energy", "Telecom", "Infra"];
 
 const Dashboard = () => {
   const [activeFilter, setActiveFilter] = useState("All");
   const { isLive, isError, liveData, niftyValue, niftyChange, sensexValue, sensexChange, sentiment } = useMarketData();
+  const { picks: aiPicks, marketContext, isLoading: aiLoading, isAIPowered } = useDynamicTopPicks();
 
+  // Use AI picks when available, fall back to static enriched picks
   const enrichedPicks = useMemo(() => {
+    if (aiPicks.length > 0) return aiPicks;
     if (!liveData?.stocks) return topPicks;
     return topPicks.map((stock) => {
       const live = liveData.stocks[stock.symbol];
       if (!live) return stock;
       return { ...stock, cmp: live.cmp, change: live.change, changePct: live.changePct };
     });
-  }, [liveData]);
+  }, [liveData, aiPicks]);
 
   const filtered =
     activeFilter === "All" ? enrichedPicks : enrichedPicks.filter((s) => s.sector === activeFilter);
@@ -89,6 +93,16 @@ const Dashboard = () => {
           <div>
             <div className="mb-4 flex flex-wrap items-center gap-2 sm:mb-6">
               <h2 className="mr-2 text-lg font-bold sm:mr-4 sm:text-xl">AI Recommended</h2>
+              {aiLoading && (
+                <span className="flex items-center gap-1 text-[10px] text-muted-foreground">
+                  <Loader2 className="h-3 w-3 animate-spin" /> Analyzing market...
+                </span>
+              )}
+              {isAIPowered && (
+                <span className="flex items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-[9px] font-semibold text-primary">
+                  <Sparkles className="h-2.5 w-2.5" /> Live AI Picks
+                </span>
+              )}
               <div className="flex flex-wrap gap-1.5 sm:gap-2">
                 {filters.map((f) => (
                   <button
@@ -105,6 +119,12 @@ const Dashboard = () => {
                 ))}
               </div>
             </div>
+            {isAIPowered && marketContext && (
+              <p className="mb-3 rounded-lg border border-primary/20 bg-primary/5 px-3 py-2 text-[10px] text-foreground/80 sm:text-xs">
+                <Sparkles className="mr-1 inline h-3 w-3 text-primary" />
+                {marketContext}
+              </p>
+            )}
             <div className="grid gap-3 sm:grid-cols-2 sm:gap-4">
               {filtered.map((stock) => (
                 <StockCard key={stock.id} stock={stock} />
