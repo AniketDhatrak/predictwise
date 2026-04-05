@@ -152,3 +152,18 @@ export function useInvestmentSuggestion(budget: number, risk: string, mode: stri
     retry: 1,
   });
 }
+
+export function useSmartOpportunities() {
+  const marketData = useMarketData();
+  return useQuery({
+    queryKey: ["smart-opportunities", new Date().toISOString().slice(0, 10), marketData.isLive],
+    queryFn: () => {
+      const stocks = buildStocksPayload(marketData.liveData);
+      const market = buildMarketData(marketData);
+      return fetchIntelligence("smart_opportunities", { stocks, market });
+    },
+    enabled: marketData.isLive,
+    staleTime: 30 * 60_000,
+    retry: 1,
+  });
+}

@@ -467,6 +467,68 @@ IMPORTANT: Your picks MUST reflect today's specific market conditions. Do not gi
       };
     }
 
+    // ─── SMART BUY OPPORTUNITIES ───
+    else if (action === "smart_opportunities") {
+      const { market } = body;
+      systemPrompt = `You are an institutional-grade value investing AI for Indian markets. Today is ${new Date().toISOString().slice(0, 10)}. Your job is to find stocks that are TEMPORARILY UNDERVALUED due to macro panic, sector rotation, or short-term sentiment — NOT fundamentally broken companies. Use RSI, support levels, 52-week range, PE vs sector avg, and fundamental strength to identify genuine opportunities. Consider macro context: wars, rate hikes, FII flows, global crises. Be conservative and honest.`;
+
+      userPrompt = `Market Context:
+NIFTY: ${market?.niftyValue || 'N/A'} (${market?.niftyChangePct > 0 ? '+' : ''}${market?.niftyChangePct || 0}%)
+SENSEX: ${market?.sensexValue || 'N/A'} (${market?.sensexChangePct > 0 ? '+' : ''}${market?.sensexChangePct || 0}%)
+
+Sectors:
+${(market?.sectors || []).map((s: any) => `${s.name}: ${s.change > 0 ? '+' : ''}${s.change}% (${s.momentum})`).join('\n')}
+
+Stock Universe:
+${stocksSummary}
+
+Identify 3-6 stocks that are UNDERVALUED right now based on:
+1. RSI < 35 (oversold) or near 52-week lows
+2. Strong fundamentals (good ROE, low debt, revenue growth)
+3. Temporary dip reasons (sector rotation, macro panic, not company failure)
+4. High recovery probability based on sector strength improving
+
+For each stock, estimate a FAIR VALUE based on historical averages, PE normalization, and sector benchmarks. If no genuine opportunities exist, return an empty array — do NOT force picks.`;
+
+      toolDef = {
+        name: "smart_opportunities_results",
+        description: "Return undervalued stock opportunities",
+        parameters: {
+          type: "object",
+          properties: {
+            opportunities: {
+              type: "array",
+              items: {
+                type: "object",
+                properties: {
+                  symbol: { type: "string" },
+                  name: { type: "string" },
+                  sector: { type: "string" },
+                  currentPrice: { type: "number" },
+                  fairValue: { type: "number", description: "AI estimated fair value" },
+                  undervaluationPct: { type: "number", description: "% below fair value" },
+                  expectedReturn1M: { type: "number" },
+                  expectedReturn3M: { type: "number" },
+                  expectedReturn1Y: { type: "number" },
+                  riskLevel: { type: "string", enum: ["Low", "Medium", "High"] },
+                  confidence: { type: "number", description: "0-100" },
+                  recoveryProbability: { type: "string", enum: ["High", "Moderate", "Low"] },
+                  reasoning: { type: "string", description: "Why this is undervalued NOW" },
+                  triggers: { type: "array", items: { type: "string" }, description: "e.g. Oversold RSI, Near 52W Low, Sector Recovery" },
+                },
+                required: ["symbol", "name", "sector", "currentPrice", "fairValue", "undervaluationPct", "expectedReturn1M", "expectedReturn3M", "expectedReturn1Y", "riskLevel", "confidence", "recoveryProbability", "reasoning", "triggers"],
+                additionalProperties: false,
+              },
+            },
+            marketCondition: { type: "string", description: "e.g. Correction Phase, Panic Selling, Normal" },
+            contextNote: { type: "string", description: "Brief macro context explaining current opportunities" },
+          },
+          required: ["opportunities", "marketCondition", "contextNote"],
+          additionalProperties: false,
+        },
+      };
+    }
+
     else {
       throw new Error(`Unknown action: ${action}`);
     }

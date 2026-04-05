@@ -11,10 +11,12 @@ import PredictionInsightCards from "@/components/PredictionInsightCards";
 import EnsembleBreakdown from "@/components/EnsembleBreakdown";
 import PredictionAccuracyPanel from "@/components/PredictionAccuracyPanel";
 import BacktestingPanel from "@/components/BacktestingPanel";
+import IntradayAccuracyTracker from "@/components/IntradayAccuracyTracker";
 import { allStocks, type StockPick } from "@/data/mockData";
 import { useMarketData } from "@/hooks/useMarketData";
 import { useLiveQuotes, useLiveChart } from "@/hooks/useLiveStockData";
 import { useStockPrediction } from "@/hooks/useStockPrediction";
+import { useIntradayPrediction } from "@/hooks/useIntradayPrediction";
 import { isMarketClosed, getNextSessionLabel } from "@/lib/marketHolidays";
 
 const riskConfig = {
@@ -57,6 +59,7 @@ const StockDetail = () => {
 
   const { data: liveData, isError: isLiveError, isLoading: isQuoteLoading } = useLiveQuotes(symbol ? [symbol] : []);
   const { data: liveChart } = useLiveChart(symbol, "3mo");
+  const { data: intradayChart } = useLiveChart(symbol, "1d");
 
   const liveStock = liveData?.stocks?.[symbol];
   const isLive = !!liveStock;
@@ -91,6 +94,15 @@ const StockDetail = () => {
   const { data: prediction, isLoading: isPredLoading, isError: isPredError } = useStockPrediction(
     stock.cmp > 0 ? stock : undefined,
     chartDataForPrediction
+  );
+
+  const intradayChartData = intradayChart && intradayChart.length > 0 ? intradayChart : [];
+  const { data: intradayPred } = useIntradayPrediction(
+    symbol,
+    stock.name,
+    stock.sector,
+    intradayChartData,
+    stock.cmp > 0 && intradayChartData.length >= 3
   );
 
   const marketClosed = isMarketClosed();
@@ -181,6 +193,15 @@ const StockDetail = () => {
             isMarketClosed={marketClosed}
             nextSessionLabel={nextSession}
           />
+
+          {intradayPred?.predictions && intradayChartData.length > 0 && (
+            <IntradayAccuracyTracker
+              predictions={intradayPred.predictions}
+              actualData={intradayChartData}
+              currentPrice={displayCmp}
+              closingPrediction={intradayPred.closingPrediction}
+            />
+          )}
         </div>
 
         <div className="grid gap-6 lg:grid-cols-[1fr_380px]">

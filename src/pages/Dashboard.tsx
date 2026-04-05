@@ -7,6 +7,7 @@ import SectorHeatmap from "@/components/SectorHeatmap";
 import SentimentBadge from "@/components/SentimentBadge";
 import AIMarketSummary from "@/components/AIMarketSummary";
 import AIChatPanel from "@/components/AIChatPanel";
+import SmartOpportunities from "@/components/SmartOpportunities";
 import { topPicks } from "@/data/mockData";
 import { useMarketData } from "@/hooks/useMarketData";
 import { useDynamicTopPicks } from "@/hooks/useAITopPicks";
@@ -138,6 +139,7 @@ const Dashboard = () => {
           </div>
           <aside className="space-y-4 sm:space-y-6">
             <AIMarketSummary />
+            <SmartOpportunities />
             <SectorHeatmap />
           </aside>
         </div>
