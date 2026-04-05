@@ -7,6 +7,7 @@ import SectorHeatmap from "@/components/SectorHeatmap";
 import SentimentBadge from "@/components/SentimentBadge";
 import AIMarketSummary from "@/components/AIMarketSummary";
 import AIChatPanel from "@/components/AIChatPanel";
+import SmartOpportunities from "@/components/SmartOpportunities";
 import { topPicks } from "@/data/mockData";
 import { useMarketData } from "@/hooks/useMarketData";
 import { useDynamicTopPicks } from "@/hooks/useAITopPicks";
