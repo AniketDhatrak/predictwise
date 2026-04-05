@@ -1,5 +1,5 @@
 import { useState, useMemo } from "react";
-import { Wifi, WifiOff } from "lucide-react";
+import { Wifi, WifiOff, Sparkles, Loader2 } from "lucide-react";
 import Navbar from "@/components/Navbar";
 import MarketTicker from "@/components/MarketTicker";
 import StockCard from "@/components/StockCard";
@@ -9,21 +9,25 @@ import AIMarketSummary from "@/components/AIMarketSummary";
 import AIChatPanel from "@/components/AIChatPanel";
 import { topPicks } from "@/data/mockData";
 import { useMarketData } from "@/hooks/useMarketData";
+import { useDynamicTopPicks } from "@/hooks/useAITopPicks";
 
 const filters = ["All", "IT", "Banking", "Energy", "Telecom", "Infra"];
 
 const Dashboard = () => {
   const [activeFilter, setActiveFilter] = useState("All");
   const { isLive, isError, liveData, niftyValue, niftyChange, sensexValue, sensexChange, sentiment } = useMarketData();
+  const { picks: aiPicks, marketContext, isLoading: aiLoading, isAIPowered } = useDynamicTopPicks();
 
+  // Use AI picks when available, fall back to static enriched picks
   const enrichedPicks = useMemo(() => {
+    if (aiPicks.length > 0) return aiPicks;
     if (!liveData?.stocks) return topPicks;
     return topPicks.map((stock) => {
       const live = liveData.stocks[stock.symbol];
       if (!live) return stock;
       return { ...stock, cmp: live.cmp, change: live.change, changePct: live.changePct };
     });
-  }, [liveData]);
+  }, [liveData, aiPicks]);
 
   const filtered =
     activeFilter === "All" ? enrichedPicks : enrichedPicks.filter((s) => s.sector === activeFilter);
