@@ -11,10 +11,12 @@ import PredictionInsightCards from "@/components/PredictionInsightCards";
 import EnsembleBreakdown from "@/components/EnsembleBreakdown";
 import PredictionAccuracyPanel from "@/components/PredictionAccuracyPanel";
 import BacktestingPanel from "@/components/BacktestingPanel";
+import IntradayAccuracyTracker from "@/components/IntradayAccuracyTracker";
 import { allStocks, type StockPick } from "@/data/mockData";
 import { useMarketData } from "@/hooks/useMarketData";
 import { useLiveQuotes, useLiveChart } from "@/hooks/useLiveStockData";
 import { useStockPrediction } from "@/hooks/useStockPrediction";
+import { useIntradayPrediction } from "@/hooks/useIntradayPrediction";
 import { isMarketClosed, getNextSessionLabel } from "@/lib/marketHolidays";
 
 const riskConfig = {
