@@ -405,6 +405,68 @@ Provide specific buy quantities and reasoning for each pick.`;
       };
     }
 
+    // ─── AI TOP PICKS (DAILY DYNAMIC) ───
+    else if (action === "top_picks") {
+      const { market } = body;
+      systemPrompt = `You are a SEBI-grade AI stock advisor for Indian markets. Today is ${new Date().toISOString().slice(0, 10)}. Based on REAL current market data provided, select the top 6 stocks to buy today. Your picks must change based on actual market conditions — never repeat the same picks blindly. Analyze momentum, technicals, fundamentals, and sector rotation. Be data-driven and honest — if the market is bearish, recommend defensive picks or fewer aggressive ones.`;
+
+      userPrompt = `Today's live market data:
+
+NIFTY: ${market?.niftyValue || 'N/A'} (${market?.niftyChangePct > 0 ? '+' : ''}${market?.niftyChangePct || 0}%)
+SENSEX: ${market?.sensexValue || 'N/A'} (${market?.sensexChangePct > 0 ? '+' : ''}${market?.sensexChangePct || 0}%)
+
+Sector Performance:
+${(market?.sectors || []).map((s: any) => `${s.name}: ${s.change > 0 ? '+' : ''}${s.change}% (${s.momentum})`).join('\n')}
+
+Stock Universe:
+${stocksSummary}
+
+Select the TOP 6 stocks to buy today. For each stock:
+- Explain WHY it's a top pick TODAY specifically (not generic reasons)
+- Reference actual current price, RSI, volume, sector momentum
+- Give realistic expected returns based on current conditions
+- Assign honest risk levels and AI confidence scores
+- Vary picks based on market conditions — if market is bearish, pick defensives; if bullish, pick momentum plays
+
+IMPORTANT: Your picks MUST reflect today's specific market conditions. Do not give the same picks every day.`;
+
+      toolDef = {
+        name: "top_picks_results",
+        description: "Return today's AI-recommended top stock picks",
+        parameters: {
+          type: "object",
+          properties: {
+            picks: {
+              type: "array",
+              items: {
+                type: "object",
+                properties: {
+                  symbol: { type: "string" },
+                  name: { type: "string" },
+                  sector: { type: "string" },
+                  cmp: { type: "number", description: "Current market price" },
+                  changePct: { type: "number", description: "Today's change %" },
+                  aiScore: { type: "number", description: "AI confidence 0-100" },
+                  riskLevel: { type: "string", enum: ["Low", "Medium", "High"] },
+                  expectedReturn1M: { type: "number", description: "Expected 1-month return %" },
+                  expectedReturn3M: { type: "number", description: "Expected 3-month return %" },
+                  expectedReturn1Y: { type: "number", description: "Expected 1-year return %" },
+                  holdingDuration: { type: "string" },
+                  reasons: { type: "array", items: { type: "string" }, description: "3-4 specific reasons for today's pick" },
+                },
+                required: ["symbol", "name", "sector", "cmp", "changePct", "aiScore", "riskLevel", "expectedReturn1M", "expectedReturn3M", "expectedReturn1Y", "holdingDuration", "reasons"],
+                additionalProperties: false,
+              },
+            },
+            marketContext: { type: "string", description: "Brief summary of today's market conditions driving these picks" },
+            generatedAt: { type: "string", description: "ISO timestamp" },
+          },
+          required: ["picks", "marketContext", "generatedAt"],
+          additionalProperties: false,
+        },
+      };
+    }
+
     else {
       throw new Error(`Unknown action: ${action}`);
     }

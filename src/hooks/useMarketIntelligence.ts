@@ -123,7 +123,35 @@ export function usePortfolioOptimizer(holdings?: any[]) {
   });
 }
 
+export function useAITopPicks() {
+  const marketData = useMarketData();
+  return useQuery({
+    queryKey: ["ai-top-picks", new Date().toISOString().slice(0, 10), marketData.isLive],
+    queryFn: () => {
+      const stocks = buildStocksPayload(marketData.liveData);
+      const market = buildMarketData(marketData);
+      return fetchIntelligence("top_picks", { stocks, market });
+    },
+    enabled: marketData.isLive,
+    staleTime: 30 * 60_000, // cache 30 min
+    retry: 1,
+  });
+}
+
 export function useInvestmentSuggestion(budget: number, risk: string, mode: string, portfolio: any[], enabled: boolean) {
+  const marketData = useMarketData();
+  return useQuery({
+    queryKey: ["investment-suggestion", budget, risk, mode, portfolio.length, marketData.isLive],
+    queryFn: () => {
+      const stocks = buildStocksPayload(marketData.liveData);
+      const market = buildMarketData(marketData);
+      return fetchIntelligence("invest_suggest", { budget, riskPreference: risk, investmentMode: mode, portfolio, stocks, market });
+    },
+    enabled: enabled && marketData.isLive,
+    staleTime: 10 * 60_000,
+    retry: 1,
+  });
+}
   const marketData = useMarketData();
   return useQuery({
     queryKey: ["investment-suggestion", budget, risk, mode, portfolio.length, marketData.isLive],
