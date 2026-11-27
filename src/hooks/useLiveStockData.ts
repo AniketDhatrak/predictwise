@@ -14,6 +14,7 @@ interface LiveStockQuote {
   pe: number;
   fiftyDayAvg: number;
   twoHundredDayAvg: number;
+  marketTimestamp?: string | null;
 }
 
 interface LiveIndices {
@@ -29,6 +30,10 @@ interface LiveQuotesResponse {
 interface ChartPoint {
   date: string;
   price: number;
+  open?: number;
+  high?: number;
+  low?: number;
+  volume?: number;
 }
 
 export interface MarketStock {
