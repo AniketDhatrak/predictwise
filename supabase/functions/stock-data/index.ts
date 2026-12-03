@@ -1,10 +1,9 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers":
-    "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
-};
+import {
+  getRestrictedCorsHeaders,
+  requireSupabaseJwt,
+  enforceEdgeRateLimit,
+} from "../_shared/security.ts";
 
 const SYMBOL_MAP: Record<string, string> = {
   TCS: "TCS.NS", HDFCBANK: "HDFCBANK.NS", RELIANCE: "RELIANCE.NS",
@@ -132,35 +131,15 @@ async function fetchChart(yahooSymbol: string, range = "3mo"): Promise<any[]> {
   if (!result) return [];
 
   const timestamps = result.timestamp || [];
-  const quote = result.indicators?.quote?.[0] || {};
-  const opens = quote.open || [];
-  const highs = quote.high || [];
-  const lows = quote.low || [];
-  const closes = quote.close || [];
-  const volumes = quote.volume || [];
+  const closes = result.indicators?.quote?.[0]?.close || [];
 
   return timestamps
     .map((ts: number, i: number) => {
       const d = new Date(ts * 1000);
-      const dateStr = interval === "5m" ? d.toISOString() : d.toISOString().slice(0, 10);
-      const istTime = interval === "5m"
-        ? new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(d)
-        : null;
-      const [hour, minute] = istTime ? istTime.split(":").map(Number) : [0, 0];
-      const minutesAfterMidnight = hour * 60 + minute;
-      return {
-        date: dateStr,
-        price: closes[i] != null ? Math.round(closes[i] * 100) / 100 : null,
-        open: opens[i] != null ? Math.round(opens[i] * 100) / 100 : null,
-        high: highs[i] != null ? Math.round(highs[i] * 100) / 100 : null,
-        low: lows[i] != null ? Math.round(lows[i] * 100) / 100 : null,
-        volume: volumes[i] != null ? volumes[i] : null,
-        marketTime: istTime,
-        isMarketHours: interval !== "5m" || (minutesAfterMidnight >= 555 && minutesAfterMidnight <= 930),
-      };
+      const dateStr = interval === "5m" ? d.toISOString().slice(0, 16) : d.toISOString().slice(0, 10);
+      return { date: dateStr, price: closes[i] != null ? Math.round(closes[i] * 100) / 100 : null };
     })
-    .filter((p: any) => p.price !== null && p.isMarketHours)
-    .map(({ isMarketHours: _isMarketHours, ...point }: any) => point);
+    .filter((p: any) => p.price !== null);
 }
 
 async function searchStocks(query: string): Promise<any[]> {
@@ -319,11 +298,25 @@ async function fetchMFReturns(schemeCode: string): Promise<{ return1Y: number; r
 }
 
 serve(async (req) => {
+  const corsHeaders = getRestrictedCorsHeaders(req.headers.get("origin"));
   if (req.method === "OPTIONS") {
-    return new Response(null, { headers: corsHeaders });
+    return new Response(null, { status: 204, headers: corsHeaders });
   }
 
   try {
+    const auth = await requireSupabaseJwt(req, corsHeaders);
+    if (!auth.ok) return auth.response;
+
+    const rateLimited = await enforceEdgeRateLimit(
+      auth.admin,
+      auth.user.id,
+      "stock-data",
+      60,
+      60,
+      corsHeaders
+    );
+    if (rateLimited) return rateLimited;
+
     const body = await req.json();
     const { action, symbols, symbol, range, query } = body;
 
@@ -372,17 +365,16 @@ serve(async (req) => {
             cmp: q.regularMarketPrice, change: q.regularMarketChange, changePct: q.regularMarketChangePercent,
             volume: q.regularMarketVolume, marketCap: q.marketCap, pe: q.trailingPE,
             fiftyDayAvg: q.fiftyDayAverage, twoHundredDayAvg: q.twoHundredDayAverage,
-            marketTimestamp: typeof q.regularMarketTime === "number" ? new Date(q.regularMarketTime * 1000).toISOString() : null,
           };
         }
       }
-      return new Response(JSON.stringify({ source: { name: "Yahoo Finance", delay: "unknown" }, stocks: stockQuotes, indices }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      return new Response(JSON.stringify({ stocks: stockQuotes, indices }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
 
     if (action === "chart") {
       const yahooSymbol = SYMBOL_MAP[symbol] || `${symbol}.NS`;
       const chartData = await fetchChart(yahooSymbol, range || "3mo");
-      return new Response(JSON.stringify({ source: { name: "Yahoo Finance", delay: "unknown", interval: range === "1d" ? "5m" : "1d" }, chart: chartData }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      return new Response(JSON.stringify({ chart: chartData }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
 
     if (action === "market_stocks") {

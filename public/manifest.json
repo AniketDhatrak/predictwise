@@ -1,0 +1,31 @@
+{
+  "id": "/",
+  "name": "PredictWise — Trading Intelligence",
+  "short_name": "PredictWise",
+  "description": "Evidence-based Indian stock market analytics, 7-strategy intraday trade engine, immutable prediction tracking, and real-time Web Push alerts.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0B0F17",
+  "theme_color": "#0B0F17",
+  "icons": [
+    {
+      "src": "/pwa-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa-maskable-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

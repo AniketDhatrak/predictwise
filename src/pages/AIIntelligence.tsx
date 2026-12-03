@@ -1,406 +1,419 @@
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import {
-  Zap, TrendingUp, Shield, AlertTriangle, Activity, BarChart3,
-  Brain, Target, Loader2, ArrowUpRight, ArrowDownRight, Eye,
-  Gauge, ChevronDown, ChevronUp, Flame,
+  Newspaper,
+  RefreshCw,
+  ShieldCheck,
+  ExternalLink,
+  AlertTriangle,
+  History,
+  Filter,
 } from "lucide-react";
 import Navbar from "@/components/Navbar";
-import AIChatPanel from "@/components/AIChatPanel";
-import { useSwingScanner, useCompounderScanner, useAnomalyDetector, useMarketRisk } from "@/hooks/useMarketIntelligence";
+import NotificationCenterPanel from "@/components/NotificationCenterPanel";
+import type { AlertPriority, PricedInStatus, SourceTrustTier } from "@/lib/fourLayerEngine";
+import { apiFetch } from "@/lib/apiClient";
 
-const riskColors: Record<string, string> = {
-  Low: "text-bullish bg-bullish/10",
-  Moderate: "text-neutral bg-neutral/10",
-  Medium: "text-neutral bg-neutral/10",
-  Elevated: "text-neutral bg-neutral/10",
-  High: "text-bearish bg-bearish/10",
-  Critical: "text-bearish bg-bearish/10",
+interface LiveNewsEventItem {
+  id: string;
+  headline: string;
+  summary: string;
+  source: string;
+  sourceUrl: string;
+  trustTier: SourceTrustTier;
+  publishedAt: string;
+  detectedAt: string;
+  eventType: string;
+  priority: AlertPriority;
+  materialityScore: number;
+  directSymbols: string[];
+  indirectSymbols: string[];
+  relatedStocks?: string[];
+  beneficiaries: string[];
+  negativelyAffected: string[];
+  sector: string;
+  scope: "INDIAN_CORPORATE" | "INDIAN_REGULATORY" | "GLOBAL_MACRO";
+  expectedDirection: "BULLISH" | "BEARISH" | "NEUTRAL";
+  pricedInStatus: PricedInStatus;
+  pricedInRationale: string;
+  shortTermImplication: string;
+  longerTermImplication: string;
+  impactHorizon?: "SHORT_TERM" | "LONGER_TERM" | "BOTH";
+  estimatedIntradayImpactPct?: number | null;
+  expectedHorizon: string;
+  technicalValidation?: {
+    validated: boolean;
+    symbolChecked: string | null;
+    priceResponsePct: number | null;
+    volumeRatio: number | null;
+    vwapAligned: boolean | null;
+    signalAllowed: boolean;
+    statusLabel:
+      | "TECHNICAL_CONFIRMED"
+      | "HEADLINE_ONLY_NO_SIGNAL"
+      | "PRICE_CONFLICTS_NEWS"
+      | "NO_LIVE_OHLCV";
+    reason: string;
+  };
+  isActionable: boolean;
+  historicalAnalogues: {
+    sampleSize: number;
+    isExperimental: boolean;
+    reactionDistribution: {
+      m15MedianPct: number | null;
+      eodMedianPct: number | null;
+      nextSessionMedianPct: number | null;
+    };
+    directionalProbabilities: {
+      bullishPct: number;
+      bearishPct: number;
+      neutralPct: number;
+    };
+  };
+}
+
+const PRIORITY_STYLE: Record<AlertPriority, string> = {
+  P1: "border-red-500/50 bg-red-500/15 text-red-300",
+  P2: "border-amber-500/40 bg-amber-500/15 text-amber-300",
+  P3: "border-cyan-500/40 bg-cyan-500/15 text-cyan-300",
+  P4: "border-border bg-secondary text-muted-foreground",
 };
 
-const signalColors: Record<string, string> = {
-  "Strong Buy": "text-bullish bg-bullish/10",
-  Buy: "text-bullish bg-bullish/10",
-  Hold: "text-neutral bg-neutral/10",
+const PRICED_STYLE: Record<PricedInStatus, string> = {
+  EARLY: "text-emerald-400",
+  "PARTIALLY PRICED": "text-cyan-400",
+  LATE: "text-amber-400",
+  OVEREXTENDED: "text-red-400",
+  "NO TRADE": "text-muted-foreground",
 };
 
-function LoadingCard({ title }: { title: string }) {
-  return (
-    <div className="glass-card rounded-xl p-4 sm:p-5">
-      <h3 className="mb-4 text-xs font-semibold uppercase tracking-wider text-muted-foreground sm:text-sm">{title}</h3>
-      <div className="flex items-center gap-2 py-8 justify-center text-xs text-muted-foreground sm:text-sm">
-        <Loader2 className="h-4 w-4 animate-spin text-primary" />
-        AI analyzing market data...
-      </div>
-    </div>
-  );
-}
+export default function AIIntelligence() {
+  const [events, setEvents] = useState<LiveNewsEventItem[]>([]);
+  const [sourcesSucceeded, setSourcesSucceeded] = useState<string[]>([]);
+  const [fetchedAt, setFetchedAt] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [priorityFilter, setPriorityFilter] = useState<AlertPriority | "ALL">("ALL");
+  const [scopeFilter, setScopeFilter] = useState<string>("ALL");
 
-function ErrorCard({ title, error }: { title: string; error: string }) {
-  return (
-    <div className="glass-card rounded-xl p-4 sm:p-5">
-      <h3 className="mb-4 text-xs font-semibold uppercase tracking-wider text-muted-foreground sm:text-sm">{title}</h3>
-      <p className="text-xs text-muted-foreground text-center py-4 sm:text-sm">{error}</p>
-    </div>
-  );
-}
+  const loadNews = useCallback(async (force = false) => {
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await apiFetch(`/api/news/live${force ? "?refresh=1" : ""}`);
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.detail || json.error || "Failed to fetch live verified news");
+      setEvents(json.events ?? []);
+      setSourcesSucceeded(json.sourcesSucceeded ?? []);
+      setFetchedAt(json.fetchedAt ?? null);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "News aggregator unreachable");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
 
-// ─── Market Risk Panel ───
-function MarketRiskPanel() {
-  const { data, isLoading, isError } = useMarketRisk();
-  if (isLoading) return <LoadingCard title="Market Risk Analysis" />;
-  if (isError || !data) return <ErrorCard title="Market Risk Analysis" error="Unable to assess market risk" />;
+  useEffect(() => {
+    loadNews(false);
+  }, [loadNews]);
 
-  const crashColor = data.crashProbability < 20 ? "text-bullish" : data.crashProbability < 50 ? "text-neutral" : "text-bearish";
-
-  return (
-    <div className="glass-card rounded-xl p-4 space-y-3 sm:p-5 sm:space-y-4">
-      <h3 className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground sm:text-sm">
-        <Shield className="h-4 w-4 text-primary" /> Market Risk Analysis
-      </h3>
-
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3">
-        <div className="rounded-lg bg-muted/50 p-2.5 text-center sm:p-3">
-          <p className="text-[9px] text-muted-foreground sm:text-[10px]">Risk Level</p>
-          <p className={`mt-1 text-xs font-bold sm:text-sm ${riskColors[data.riskLevel]?.split(' ')[0] || 'text-foreground'}`}>{data.riskLevel}</p>
-        </div>
-        <div className="rounded-lg bg-muted/50 p-2.5 text-center sm:p-3">
-          <p className="text-[9px] text-muted-foreground sm:text-[10px]">Crash Prob.</p>
-          <p className={`mt-1 text-xs font-bold font-mono sm:text-sm ${crashColor}`}>{data.crashProbability}%</p>
-        </div>
-        <div className="rounded-lg bg-muted/50 p-2.5 text-center sm:p-3">
-          <p className="text-[9px] text-muted-foreground sm:text-[10px]">Market Bias</p>
-          <p className="mt-1 text-[10px] font-bold sm:text-xs">{data.marketBias}</p>
-        </div>
-        <div className="rounded-lg bg-muted/50 p-2.5 text-center sm:p-3">
-          <p className="text-[9px] text-muted-foreground sm:text-[10px]">Breadth</p>
-          <p className="mt-1 text-xs font-bold font-mono text-primary sm:text-sm">{data.breadthScore}/100</p>
-        </div>
-      </div>
-
-      <p className="text-[11px] leading-relaxed text-foreground/80 sm:text-xs">{data.summary}</p>
-
-      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 sm:gap-3">
-        <div className="rounded-lg border border-bullish/20 bg-bullish/5 p-3">
-          <p className="text-[9px] font-semibold text-bullish mb-1.5 sm:text-[10px]">Bullish Factors</p>
-          <ul className="space-y-1">
-            {(data.bullishFactors || []).map((f: string, i: number) => (
-              <li key={i} className="text-[10px] text-foreground/80 sm:text-[11px]">▲ {f}</li>
-            ))}
-          </ul>
-        </div>
-        <div className="rounded-lg border border-bearish/20 bg-bearish/5 p-3">
-          <p className="text-[9px] font-semibold text-bearish mb-1.5 sm:text-[10px]">Bearish Factors</p>
-          <ul className="space-y-1">
-            {(data.bearishFactors || []).map((f: string, i: number) => (
-              <li key={i} className="text-[10px] text-foreground/80 sm:text-[11px]">▼ {f}</li>
-            ))}
-          </ul>
-        </div>
-      </div>
-
-      {data.sectorAlerts?.length > 0 && (
-        <div className="space-y-1.5">
-          <p className="text-[9px] font-semibold uppercase tracking-wider text-muted-foreground sm:text-[10px]">Sector Alerts</p>
-          {data.sectorAlerts.map((a: any, i: number) => (
-            <div key={i} className="flex items-center justify-between rounded-md bg-muted/30 px-2.5 py-2 sm:px-3">
-              <span className="text-[10px] font-medium sm:text-xs">{a.sector}</span>
-              <div className="flex items-center gap-1.5 sm:gap-2">
-                <span className="hidden text-[10px] text-muted-foreground sm:inline sm:text-[11px]">{a.alert}</span>
-                <span className={`rounded-full px-1.5 py-0.5 text-[9px] font-bold sm:px-2 sm:text-[10px] ${riskColors[a.risk] || ''}`}>{a.risk}</span>
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
-
-// ─── Swing Trade Panel ───
-function SwingTradePanel() {
-  const { data, isLoading, isError } = useSwingScanner();
-  const [expanded, setExpanded] = useState<string | null>(null);
-
-  if (isLoading) return <LoadingCard title="Swing Trade Scanner" />;
-  if (isError || !data) return <ErrorCard title="Swing Trade Scanner" error="Unable to scan for opportunities" />;
+  const filtered = events.filter((e) => {
+    if (priorityFilter !== "ALL" && e.priority !== priorityFilter) return false;
+    if (scopeFilter !== "ALL" && e.scope !== scopeFilter) return false;
+    return true;
+  });
 
   return (
-    <div className="glass-card rounded-xl p-4 space-y-3 sm:p-5 sm:space-y-4">
-      <h3 className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground sm:text-sm">
-        <Zap className="h-4 w-4 text-primary" /> Swing Trade Scanner
-      </h3>
-      {data.marketSummary && (
-        <p className="text-[11px] text-foreground/70 sm:text-xs">{data.marketSummary}</p>
-      )}
-      <div className="space-y-2">
-        {(data.opportunities || []).map((opp: any) => {
-          const isUp = opp.expectedMove >= 0;
-          const isOpen = expanded === opp.symbol;
-          return (
-            <div key={opp.symbol} className="rounded-lg border border-border/50 overflow-hidden">
+    <div className="min-h-screen bg-background text-foreground">
+      <Navbar />
+      <main className="container mx-auto space-y-6 px-4 py-6 lg:px-8">
+        {/* Header */}
+        <div className="flex flex-wrap items-end justify-between gap-3 border-b border-border pb-4">
+          <div>
+            <h1 className="flex items-center gap-2 text-2xl font-bold tracking-tight">
+              <Newspaper className="h-6 w-6 text-primary" />
+              Live News Intelligence &amp; Historical Event Matching
+            </h1>
+            <p className="mt-1 text-xs text-muted-foreground">
+              Real RBI, SEBI, NSE/BSE corporate, GDELT global macro &amp; financial news feeds · Deduplicated, prompt-injection sanitized, mapped to NSE symbols &amp; historical analogues
+            </p>
+          </div>
+
+          <div className="flex items-center gap-3 text-xs">
+            {fetchedAt && (
+              <span className="font-mono text-muted-foreground tabular-nums">
+                Synced{" "}
+                {new Date(fetchedAt).toLocaleTimeString("en-IN", {
+                  hour: "2-digit",
+                  minute: "2-digit",
+                  second: "2-digit",
+                  hour12: false,
+                  timeZone: "Asia/Kolkata",
+                })}{" "}
+                IST
+              </span>
+            )}
+            <button
+              type="button"
+              onClick={() => loadNews(true)}
+              disabled={loading}
+              className="inline-flex items-center gap-1.5 rounded-md border border-border bg-secondary px-3 py-1.5 font-semibold text-foreground hover:bg-secondary/80 disabled:opacity-50"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
+              Refresh Feeds
+            </button>
+          </div>
+        </div>
+
+        {/* Chrome Push & Watchlist Controls */}
+        <NotificationCenterPanel />
+
+        {/* Verified Source Summary & Filters */}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter news by priority">
+            <span className="mr-1 inline-flex items-center gap-1 text-xs text-muted-foreground">
+              <Filter className="h-3.5 w-3.5" />
+              Priority:
+            </span>
+            {(["ALL", "P1", "P2", "P3", "P4"] as const).map((p) => (
               <button
-                onClick={() => setExpanded(isOpen ? null : opp.symbol)}
-                className="w-full flex items-center justify-between p-2.5 hover:bg-muted/30 transition-colors text-left sm:p-3"
+                key={p}
+                type="button"
+                onClick={() => setPriorityFilter(p)}
+                className={`rounded-md px-2.5 py-1 text-xs font-medium whitespace-nowrap ${
+                  priorityFilter === p
+                    ? "bg-primary text-primary-foreground"
+                    : "border border-border bg-card text-muted-foreground hover:text-foreground"
+                }`}
               >
-                <div className="flex items-center gap-2 sm:gap-3 min-w-0">
-                  <div className="min-w-0">
-                    <Link to={`/stock/${opp.symbol}`} className="text-xs font-bold hover:text-primary sm:text-sm" onClick={(e) => e.stopPropagation()}>
-                      {opp.symbol}
-                    </Link>
-                    <p className="text-[9px] text-muted-foreground truncate sm:text-[10px]">{opp.name}</p>
-                  </div>
-                </div>
-                <div className="flex items-center gap-2 shrink-0 sm:gap-4">
-                  <div className="text-right">
-                    <p className="text-[10px] font-mono sm:text-xs">₹{opp.currentPrice?.toLocaleString("en-IN")} → ₹{opp.targetPrice?.toLocaleString("en-IN")}</p>
-                    <p className={`text-[9px] font-bold sm:text-[10px] ${isUp ? 'text-bullish' : 'text-bearish'}`}>
-                      {isUp ? '+' : ''}{opp.expectedMove?.toFixed(1)}%
-                    </p>
-                  </div>
-                  <span className={`hidden rounded-full px-2 py-0.5 text-[10px] font-bold sm:inline ${signalColors[opp.signal] || ''}`}>
-                    {opp.signal}
-                  </span>
-                  {isOpen ? <ChevronUp className="h-3 w-3 text-muted-foreground sm:h-3.5 sm:w-3.5" /> : <ChevronDown className="h-3 w-3 text-muted-foreground sm:h-3.5 sm:w-3.5" />}
-                </div>
+                {p === "ALL" ? `All (${events.length})` : p}
               </button>
-              {isOpen && (
-                <div className="px-2.5 pb-2.5 space-y-2 border-t border-border/30 pt-2 sm:px-3 sm:pb-3">
-                  <div className="grid grid-cols-2 gap-1.5 text-center sm:grid-cols-4 sm:gap-2">
-                    <div className="rounded bg-muted/50 p-1.5">
-                      <p className="text-[8px] text-muted-foreground sm:text-[9px]">Timeframe</p>
-                      <p className="text-[10px] font-bold sm:text-[11px]">{opp.timeframe}</p>
+            ))}
+
+            <span className="mx-2 text-muted-foreground">|</span>
+
+            {[
+              { id: "ALL", label: "All Scopes" },
+              { id: "INDIAN_CORPORATE", label: "NSE/BSE Corporate" },
+              { id: "INDIAN_REGULATORY", label: "RBI / SEBI" },
+              { id: "GLOBAL_MACRO", label: "Global Macro" },
+            ].map((s) => (
+              <button
+                key={s.id}
+                type="button"
+                onClick={() => setScopeFilter(s.id)}
+                className={`rounded-md px-2.5 py-1 text-xs font-medium whitespace-nowrap ${
+                  scopeFilter === s.id
+                    ? "bg-secondary text-foreground border border-primary/40"
+                    : "border border-border bg-card text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                {s.label}
+              </button>
+            ))}
+          </div>
+
+          {sourcesSucceeded.length > 0 && (
+            <div className="flex items-center gap-1.5 text-[11px] text-emerald-400">
+              <ShieldCheck className="h-3.5 w-3.5" />
+              Live sources: {sourcesSucceeded.join(" · ")}
+            </div>
+          )}
+        </div>
+
+        {error && (
+          <div role="alert" className="rounded-lg border border-red-500/40 bg-red-500/10 p-4 text-sm text-red-300">
+            <div className="flex items-center gap-2 font-semibold">
+              <AlertTriangle className="h-4 w-4" />
+              Live News Feeds Unavailable
+            </div>
+            <p className="mt-1 text-xs">{error}</p>
+          </div>
+        )}
+
+        {loading && events.length === 0 ? (
+          <div className="space-y-3">
+            {[1, 2, 3, 4].map((i) => (
+              <div key={i} className="h-36 animate-pulse rounded-lg border border-border bg-card/60" />
+            ))}
+          </div>
+        ) : filtered.length === 0 ? (
+          <div className="rounded-lg border border-border bg-card p-8 text-center text-xs text-muted-foreground">
+            No verified news events match the selected filters. Try switching priority to &ldquo;All&rdquo; or refreshing feeds.
+          </div>
+        ) : (
+          <div className="space-y-3">
+            {filtered.map((evt) => {
+              const primarySym = evt.directSymbols[0] || evt.indirectSymbols[0] || "RELIANCE";
+              const hist = evt.historicalAnalogues;
+              return (
+                <article
+                  key={evt.id}
+                  className="rounded-lg border border-border bg-card p-4 transition-colors hover:border-primary/40"
+                >
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div className="space-y-1">
+                      <div className="flex flex-wrap items-center gap-2 text-xs">
+                        <span className={`rounded border px-1.5 py-0.5 font-mono text-[11px] font-bold ${PRIORITY_STYLE[evt.priority]}`}>
+                          {evt.priority}
+                        </span>
+                        <span className="font-semibold text-foreground">{evt.source}</span>
+                        <span aria-hidden="true" className="text-muted-foreground">·</span>
+                        <span className="text-muted-foreground">{evt.trustTier.replace(/_/g, " ")}</span>
+                        <span aria-hidden="true" className="text-muted-foreground">·</span>
+                        <span className="text-muted-foreground">{evt.sector}</span>
+                        <span aria-hidden="true" className="text-muted-foreground">·</span>
+                        <span className="font-mono tabular-nums text-muted-foreground">
+                          {new Date(evt.publishedAt).toLocaleString("en-IN", {
+                            day: "2-digit",
+                            month: "short",
+                            hour: "2-digit",
+                            minute: "2-digit",
+                            hour12: false,
+                            timeZone: "Asia/Kolkata",
+                          })}{" "}
+                          IST
+                        </span>
+                        {evt.technicalValidation && (
+                          <span
+                            className={`rounded border px-1.5 py-0.5 font-mono text-[10px] font-semibold ${
+                              evt.technicalValidation.statusLabel === "TECHNICAL_CONFIRMED"
+                                ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-300"
+                                : evt.technicalValidation.statusLabel === "PRICE_CONFLICTS_NEWS"
+                                  ? "border-red-500/40 bg-red-500/15 text-red-300"
+                                  : "border-amber-500/40 bg-amber-500/10 text-amber-300"
+                            }`}
+                          >
+                            {evt.technicalValidation.statusLabel === "TECHNICAL_CONFIRMED"
+                              ? "Technical Confirmed"
+                              : evt.technicalValidation.statusLabel === "PRICE_CONFLICTS_NEWS"
+                                ? "Price Conflicts News — No Signal"
+                                : "Headline Only — No Signal"}
+                          </span>
+                        )}
+                      </div>
+                      <h3 className="text-sm font-bold leading-snug text-foreground">{evt.headline}</h3>
                     </div>
-                    <div className="rounded bg-muted/50 p-1.5">
-                      <p className="text-[8px] text-muted-foreground sm:text-[9px]">Stop Loss</p>
-                      <p className="text-[10px] font-bold font-mono text-bearish sm:text-[11px]">₹{opp.stopLoss?.toLocaleString("en-IN")}</p>
-                    </div>
-                    <div className="rounded bg-muted/50 p-1.5">
-                      <p className="text-[8px] text-muted-foreground sm:text-[9px]">Risk</p>
-                      <p className={`text-[10px] font-bold sm:text-[11px] ${riskColors[opp.riskLevel]?.split(' ')[0]}`}>{opp.riskLevel}</p>
-                    </div>
-                    <div className="rounded bg-muted/50 p-1.5">
-                      <p className="text-[8px] text-muted-foreground sm:text-[9px]">Confidence</p>
-                      <p className="text-[10px] font-bold font-mono text-primary sm:text-[11px]">{opp.confidence}%</p>
+
+                    <div className="text-right text-xs shrink-0">
+                      <div className="text-[11px] text-muted-foreground">Priced-In Status</div>
+                      <div className={`font-mono font-bold ${PRICED_STYLE[evt.pricedInStatus]}`}>
+                        {evt.pricedInStatus}
+                      </div>
+                      {evt.estimatedIntradayImpactPct !== null && evt.estimatedIntradayImpactPct !== undefined && (
+                        <div className="mt-0.5 font-mono text-[10px] tabular-nums text-muted-foreground">
+                          Est. Intraday Impact: {evt.estimatedIntradayImpactPct > 0 ? "+" : ""}
+                          {evt.estimatedIntradayImpactPct.toFixed(1)}%
+                        </div>
+                      )}
                     </div>
                   </div>
-                  <p className="text-[10px] text-foreground/80 sm:text-[11px]">{opp.reasoning}</p>
-                  {opp.keyIndicators?.length > 0 && (
-                    <div className="flex flex-wrap gap-1">
-                      {opp.keyIndicators.map((ind: string, i: number) => (
-                        <span key={i} className="rounded-full bg-primary/10 px-1.5 py-0.5 text-[8px] font-medium text-primary sm:px-2 sm:text-[9px]">{ind}</span>
-                      ))}
+
+                  {/* Mapped Symbols & Historical Analogue Distribution */}
+                  <div className="mt-3 grid grid-cols-1 gap-3 border-y border-border/70 py-2.5 text-xs md:grid-cols-3">
+                    <div>
+                      <div className="text-[11px] text-muted-foreground">Affected NSE Stocks</div>
+                      <div className="mt-0.5 font-mono text-foreground">
+                        {evt.directSymbols.length > 0
+                          ? `Direct: ${evt.directSymbols.join(", ")}`
+                          : "Macro / Sector Catalyst"}
+                        {evt.indirectSymbols.length > 0 && (
+                          <span className="text-muted-foreground"> · Indirect: {evt.indirectSymbols.slice(0, 4).join(", ")}</span>
+                        )}
+                      </div>
+                      {(evt.beneficiaries.length > 0 || evt.negativelyAffected.length > 0) && (
+                        <div className="mt-0.5 text-[11px] text-muted-foreground">
+                          {evt.beneficiaries.length > 0 && (
+                            <span className="text-emerald-400">Beneficiaries: {evt.beneficiaries.slice(0, 3).join(", ")}</span>
+                          )}
+                          {evt.negativelyAffected.length > 0 && (
+                            <span className="ml-2 text-red-400">Exposed: {evt.negativelyAffected.slice(0, 3).join(", ")}</span>
+                          )}
+                        </div>
+                      )}
+                    </div>
+
+                    <div>
+                      <div className="flex items-center gap-1 text-[11px] text-muted-foreground">
+                        <History className="h-3 w-3 text-primary" />
+                        Historical Analogues ({evt.eventType.replace(/_/g, " ")})
+                      </div>
+                      <div className="mt-0.5 font-mono tabular-nums text-foreground">
+                        N = {hist.sampleSize}{" "}
+                        {hist.isExperimental && <span className="text-amber-400">(EXPERIMENTAL)</span>} · EOD Median:{" "}
+                        <span
+                          className={
+                            (hist.reactionDistribution.eodMedianPct ?? 0) >= 0 ? "text-emerald-400" : "text-red-400"
+                          }
+                        >
+                          {hist.reactionDistribution.eodMedianPct !== null
+                            ? `${hist.reactionDistribution.eodMedianPct > 0 ? "+" : ""}${hist.reactionDistribution.eodMedianPct}%`
+                            : "N/A"}
+                        </span>
+                      </div>
+                      <div className="mt-0.5 font-mono text-[11px] tabular-nums text-muted-foreground">
+                        Bull {hist.directionalProbabilities.bullishPct}% · Bear {hist.directionalProbabilities.bearishPct}% · Neutral {hist.directionalProbabilities.neutralPct}%
+                      </div>
+                    </div>
+
+                    <div>
+                      <div className="text-[11px] text-muted-foreground">Short vs Longer-Term Implication</div>
+                      <p className="mt-0.5 text-[11px] text-foreground">{evt.shortTermImplication}</p>
+                      <p className="mt-0.5 text-[11px] text-muted-foreground">{evt.expectedHorizon}</p>
+                    </div>
+                  </div>
+
+                  {/* Footer Actions & Phase 11 Technical Validation Note */}
+                  {evt.technicalValidation && (
+                    <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[11px] text-muted-foreground">
+                      <span>
+                        <strong className="text-foreground">OHLCV Check:</strong> {evt.technicalValidation.reason}
+                      </span>
+                      {evt.technicalValidation.priceResponsePct !== null && (
+                        <span className="font-mono tabular-nums">
+                          {evt.technicalValidation.symbolChecked}:{" "}
+                          {evt.technicalValidation.priceResponsePct >= 0 ? "+" : ""}
+                          {evt.technicalValidation.priceResponsePct.toFixed(2)}%
+                          {evt.technicalValidation.volumeRatio !== null
+                            ? ` · Vol ${evt.technicalValidation.volumeRatio.toFixed(2)}x`
+                            : ""}
+                          {evt.technicalValidation.vwapAligned !== null
+                            ? ` · VWAP ${evt.technicalValidation.vwapAligned ? "Aligned" : "Opposed"}`
+                            : ""}
+                        </span>
+                      )}
                     </div>
                   )}
-                </div>
-              )}
-            </div>
-          );
-        })}
-      </div>
-    </div>
-  );
-}
-
-// ─── Compounder Panel ───
-function CompounderPanel() {
-  const { data, isLoading, isError } = useCompounderScanner();
-  const [expanded, setExpanded] = useState<string | null>(null);
-
-  if (isLoading) return <LoadingCard title="Long-Term Compounders" />;
-  if (isError || !data) return <ErrorCard title="Long-Term Compounders" error="Unable to find compounders" />;
-
-  return (
-    <div className="glass-card rounded-xl p-4 space-y-3 sm:p-5 sm:space-y-4">
-      <h3 className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground sm:text-sm">
-        <Flame className="h-4 w-4 text-primary" /> Long-Term Compounders
-      </h3>
-      <div className="space-y-2">
-        {(data.compounders || []).map((comp: any) => {
-          const isOpen = expanded === comp.symbol;
-          return (
-            <div key={comp.symbol} className="rounded-lg border border-border/50 overflow-hidden">
-              <button
-                onClick={() => setExpanded(isOpen ? null : comp.symbol)}
-                className="w-full flex items-center justify-between p-2.5 hover:bg-muted/30 transition-colors text-left sm:p-3"
-              >
-                <div className="min-w-0">
-                  <Link to={`/stock/${comp.symbol}`} className="text-xs font-bold hover:text-primary sm:text-sm" onClick={(e) => e.stopPropagation()}>
-                    {comp.symbol}
-                  </Link>
-                  <p className="text-[9px] text-muted-foreground truncate sm:text-[10px]">{comp.name}</p>
-                </div>
-                <div className="flex items-center gap-2 shrink-0 sm:gap-3">
-                  <div className="text-right">
-                    <p className="text-[10px] font-mono text-bullish sm:text-xs">+{comp.estimatedCAGR}% CAGR</p>
-                    <p className="text-[9px] text-muted-foreground sm:text-[10px]">Growth: {comp.growthScore}/100</p>
-                  </div>
-                  {isOpen ? <ChevronUp className="h-3 w-3 text-muted-foreground sm:h-3.5 sm:w-3.5" /> : <ChevronDown className="h-3 w-3 text-muted-foreground sm:h-3.5 sm:w-3.5" />}
-                </div>
-              </button>
-              {isOpen && (
-                <div className="px-2.5 pb-2.5 space-y-2 border-t border-border/30 pt-2 sm:px-3 sm:pb-3">
-                  <div className="grid grid-cols-3 gap-1.5 text-center sm:gap-2">
-                    <div className="rounded bg-muted/50 p-1.5">
-                      <p className="text-[8px] text-muted-foreground sm:text-[9px]">Fundamental</p>
-                      <p className="text-[10px] font-bold text-primary sm:text-[11px]">{comp.fundamentalStrength}/100</p>
-                    </div>
-                    <div className="rounded bg-muted/50 p-1.5">
-                      <p className="text-[8px] text-muted-foreground sm:text-[9px]">Risk</p>
-                      <p className={`text-[10px] font-bold sm:text-[11px] ${riskColors[comp.riskLevel]?.split(' ')[0]}`}>{comp.riskLevel}</p>
-                    </div>
-                    <div className="rounded bg-muted/50 p-1.5">
-                      <p className="text-[8px] text-muted-foreground sm:text-[9px]">Moat</p>
-                      <p className="text-[10px] font-bold sm:text-[11px]">{comp.moatType}</p>
+                  <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <span className="text-[11px] text-muted-foreground">
+                      Materiality {evt.materialityScore}/10 · {evt.pricedInRationale}
+                    </span>
+                    <div className="flex items-center gap-3">
+                      {evt.sourceUrl && (
+                        <a
+                          href={evt.sourceUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 text-muted-foreground hover:text-foreground"
+                        >
+                          Source
+                          <ExternalLink className="h-3 w-3" />
+                        </a>
+                      )}
+                      <Link
+                        to={`/stock/${primarySym}?tab=four-layer&headline=${encodeURIComponent(evt.headline)}`}
+                        className="inline-flex items-center gap-1 rounded-md border border-primary/40 bg-primary/10 px-2.5 py-1 font-medium text-primary hover:bg-primary/20 whitespace-nowrap"
+                      >
+                        Open 4-Layer Analysis ({primarySym})
+                      </Link>
                     </div>
                   </div>
-                  <p className="text-[10px] text-foreground/80 sm:text-[11px]">{comp.reasoning}</p>
-                  <div className="grid grid-cols-2 gap-2">
-                    <div>
-                      <p className="text-[8px] font-semibold text-bullish mb-1 sm:text-[9px]">Strengths</p>
-                      {comp.strengths?.map((s: string, i: number) => (
-                        <p key={i} className="text-[9px] text-foreground/70 sm:text-[10px]">✓ {s}</p>
-                      ))}
-                    </div>
-                    <div>
-                      <p className="text-[8px] font-semibold text-bearish mb-1 sm:text-[9px]">Risks</p>
-                      {comp.risks?.map((r: string, i: number) => (
-                        <p key={i} className="text-[9px] text-foreground/70 sm:text-[10px]">⚠ {r}</p>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-              )}
-            </div>
-          );
-        })}
-      </div>
-    </div>
-  );
-}
-
-// ─── Anomaly Panel ───
-function AnomalyPanel() {
-  const { data, isLoading, isError } = useAnomalyDetector();
-
-  if (isLoading) return <LoadingCard title="Anomaly Detection" />;
-  if (isError || !data) return <ErrorCard title="Anomaly Detection" error="Unable to scan for anomalies" />;
-
-  return (
-    <div className="glass-card rounded-xl p-4 space-y-3 sm:p-5 sm:space-y-4">
-      <h3 className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground sm:text-sm">
-        <Eye className="h-4 w-4 text-primary" /> Anomaly & Manipulation Detection
-      </h3>
-      {data.overallMarketHealth && (
-        <p className="text-[11px] text-foreground/70 sm:text-xs">{data.overallMarketHealth}</p>
-      )}
-      {(!data.anomalies || data.anomalies.length === 0) ? (
-        <p className="text-xs text-muted-foreground text-center py-4 sm:text-sm">No significant anomalies detected</p>
-      ) : (
-        <div className="space-y-2">
-          {data.anomalies.map((a: any, i: number) => (
-            <div key={i} className="rounded-lg border border-border/50 p-2.5 space-y-2 sm:p-3">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-1.5 sm:gap-2">
-                  <AlertTriangle className={`h-3 w-3 sm:h-3.5 sm:w-3.5 ${a.riskLevel === 'Critical' || a.riskLevel === 'High' ? 'text-bearish' : 'text-neutral'}`} />
-                  <span className="text-xs font-bold sm:text-sm">{a.symbol}</span>
-                  <span className="hidden text-[10px] text-muted-foreground sm:inline">{a.name}</span>
-                </div>
-                <span className={`rounded-full px-1.5 py-0.5 text-[9px] font-bold sm:px-2 sm:text-[10px] ${riskColors[a.riskLevel] || ''}`}>
-                  {a.anomalyType}
-                </span>
-              </div>
-              <div className="grid grid-cols-3 gap-1.5 text-center sm:gap-2">
-                <div className="rounded bg-muted/50 p-1.5">
-                  <p className="text-[8px] text-muted-foreground sm:text-[9px]">Anomaly Score</p>
-                  <p className="text-[10px] font-bold font-mono text-bearish sm:text-[11px]">{a.anomalyScore}/100</p>
-                </div>
-                <div className="rounded bg-muted/50 p-1.5">
-                  <p className="text-[8px] text-muted-foreground sm:text-[9px]">Volume</p>
-                  <p className="text-[10px] font-bold font-mono sm:text-[11px]">+{a.volumeAnomaly}%</p>
-                </div>
-                <div className="rounded bg-muted/50 p-1.5">
-                  <p className="text-[8px] text-muted-foreground sm:text-[9px]">Price</p>
-                  <p className="text-[10px] font-bold font-mono sm:text-[11px]">{a.priceAnomaly > 0 ? '+' : ''}{a.priceAnomaly}%</p>
-                </div>
-              </div>
-              <p className="text-[10px] text-foreground/80 sm:text-[11px]">{a.reasoning}</p>
-              {a.signals?.length > 0 && (
-                <div className="flex flex-wrap gap-1">
-                  {a.signals.map((s: string, j: number) => (
-                    <span key={j} className="rounded-full bg-bearish/10 px-1.5 py-0.5 text-[8px] font-medium text-bearish sm:px-2 sm:text-[9px]">{s}</span>
-                  ))}
-                </div>
-              )}
-            </div>
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
-
-// ─── Main Page ───
-const AIIntelligence = () => {
-  const [activeTab, setActiveTab] = useState<"overview" | "swing" | "compounders" | "anomalies">("overview");
-
-  const tabs = [
-    { id: "overview" as const, label: "Overview", icon: Brain },
-    { id: "swing" as const, label: "Swing Trades", icon: Zap },
-    { id: "compounders" as const, label: "Compounders", icon: TrendingUp },
-    { id: "anomalies" as const, label: "Anomalies", icon: Eye },
-  ];
-
-  return (
-    <div className="min-h-screen bg-background">
-      <Navbar />
-      <div className="container px-4 py-6 sm:py-8">
-        <div className="mb-4 sm:mb-6">
-          <h1 className="text-xl font-extrabold sm:text-2xl lg:text-3xl">AI Intelligence Hub</h1>
-          <p className="text-muted-foreground text-xs mt-1 sm:text-sm">Advanced market analysis, trading signals, and risk detection</p>
-        </div>
-
-        {/* Tabs */}
-        <div className="mb-4 flex flex-wrap gap-1.5 sm:mb-6 sm:gap-2">
-          {tabs.map(({ id, label, icon: Icon }) => (
-            <button
-              key={id}
-              onClick={() => setActiveTab(id)}
-              className={`flex items-center gap-1 rounded-lg px-3 py-1.5 text-[10px] font-medium transition-colors sm:gap-1.5 sm:px-4 sm:py-2 sm:text-xs ${
-                activeTab === id
-                  ? "bg-primary text-primary-foreground"
-                  : "bg-muted text-muted-foreground hover:text-foreground"
-              }`}
-            >
-              <Icon className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
-              {label}
-            </button>
-          ))}
-        </div>
-
-        {/* Content */}
-        {activeTab === "overview" && (
-          <div className="space-y-4 sm:space-y-6">
-            <MarketRiskPanel />
-            <div className="grid gap-4 sm:gap-6 lg:grid-cols-2">
-              <SwingTradePanel />
-              <CompounderPanel />
-            </div>
-            <AnomalyPanel />
+                </article>
+              );
+            })}
           </div>
         )}
-        {activeTab === "swing" && <SwingTradePanel />}
-        {activeTab === "compounders" && <CompounderPanel />}
-        {activeTab === "anomalies" && (
-          <div className="space-y-4 sm:space-y-6">
-            <AnomalyPanel />
-            <MarketRiskPanel />
-          </div>
-        )}
-      </div>
-      <AIChatPanel />
+      </main>
     </div>
   );
-};
-
-export default AIIntelligence;
+}

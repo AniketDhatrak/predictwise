@@ -1,29 +1,46 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers":
-    "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
-};
+import {
+  getRestrictedCorsHeaders,
+  requireSupabaseJwt,
+  enforceEdgeRateLimit,
+  sanitizeUntrustedForAi,
+} from "../_shared/security.ts";
 
 serve(async (req) => {
-  if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
+  const corsHeaders = getRestrictedCorsHeaders(req.headers.get("origin"));
+  if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: corsHeaders });
 
   try {
+    const auth = await requireSupabaseJwt(req, corsHeaders);
+    if (!auth.ok) return auth.response;
+
+    const rateLimited = await enforceEdgeRateLimit(
+      auth.admin,
+      auth.user.id,
+      "market-intelligence",
+      20,
+      60,
+      corsHeaders
+    );
+    if (rateLimited) return rateLimited;
+
     const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
     if (!LOVABLE_API_KEY) throw new Error("LOVABLE_API_KEY is not configured");
 
     const body = await req.json();
     const { action, stocks, portfolio, marketData } = body;
 
-    if (!action) throw new Error("Missing action parameter");
+    if (!action || typeof action !== "string") throw new Error("Missing action parameter");
 
     let systemPrompt = "";
     let userPrompt = "";
     let toolDef: any = null;
 
-    const stocksSummary = (stocks || []).map((s: any) =>
-      `${s.symbol}: ₹${s.cmp} (${s.changePct > 0 ? '+' : ''}${s.changePct?.toFixed(2)}%) RSI:${s.technicals?.rsi || 'N/A'} ROE:${s.fundamentals?.roe || 'N/A'}% Vol:${s.volume || 'N/A'} Sector:${s.sector}`
+    const stocksSummary = (Array.isArray(stocks) ? stocks : []).slice(0, 40).map((s: any) =>
+      sanitizeUntrustedForAi(
+        `${s.symbol}: ₹${s.cmp} (${s.changePct > 0 ? '+' : ''}${s.changePct?.toFixed?.(2) ?? 0}%) RSI:${s.technicals?.rsi || 'N/A'} ROE:${s.fundamentals?.roe || 'N/A'}% Vol:${s.volume || 'N/A'} Sector:${s.sector}`,
+        160
+      )
     ).join('\n');
 
     // ─── SWING TRADE SCANNER ───
@@ -408,7 +425,7 @@ Provide specific buy quantities and reasoning for each pick.`;
     // ─── AI TOP PICKS (DAILY DYNAMIC) ───
     else if (action === "top_picks") {
       const { market } = body;
-      systemPrompt = `You are a SEBI-grade AI stock advisor for Indian markets. Today is ${new Date().toISOString().slice(0, 10)}. Based on REAL current market data provided, select the top 6 stocks to buy today. Your picks must change based on actual market conditions — never repeat the same picks blindly. Analyze momentum, technicals, fundamentals, and sector rotation. Be data-driven and honest — if the market is bearish, recommend defensive picks or fewer aggressive ones.`;
+      systemPrompt = `You are an objective quantitative research analyst for Indian equity markets (not SEBI-registered; informational research only). Today is ${new Date().toISOString().slice(0, 10)}. Based on REAL current market data provided, identify up to 6 liquid NSE candidates only if verifiable technical and fundamental conditions justify them; if conditions are weak, explicitly return fewer candidates or NO TRADE. Never repeat picks blindly or fabricate accuracy.`;
 
       userPrompt = `Today's live market data:
 

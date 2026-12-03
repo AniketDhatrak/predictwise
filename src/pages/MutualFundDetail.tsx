@@ -369,7 +369,7 @@ const MutualFundDetail = () => {
             {prediction?.modelBreakdown && (
               <div className="glass-card rounded-xl p-4 sm:p-5">
                 <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground sm:mb-4 sm:text-sm flex items-center gap-2">
-                  <Brain className="h-3.5 w-3.5 text-primary" /> 8-Model Ensemble Breakdown
+                  <Brain className="h-3.5 w-3.5 text-primary" /> Analytical Perspectives Breakdown (Experimental)
                 </h3>
                 {prediction.marketRegime && (
                   <div className="mb-3 flex items-center gap-2">

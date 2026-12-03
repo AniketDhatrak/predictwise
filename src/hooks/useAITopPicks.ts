@@ -1,50 +1,66 @@
 import { useMemo } from "react";
-import { useAITopPicks as useAITopPicksQuery } from "@/hooks/useMarketIntelligence";
-import { allStocks, type StockPick } from "@/data/mockData";
+import { useQuery } from "@tanstack/react-query";
+import { apiFetch } from "@/lib/apiClient";
+import type { StockPick } from "@/types/market";
 
-/**
- * Returns dynamic AI-generated top picks, mapped to real StockPick objects
- * so they work with StockCard routing (stock.id).
- * Falls back to static topPicks only if AI hasn't loaded yet.
- */
+interface ScannerCandidate {
+  symbol: string;
+  name: string;
+  sector: string;
+  entryTrigger: number;
+  setupScore: number;
+  direction: "BUY" | "SHORT";
+  supportingEvidence?: string[];
+  indicators?: { rsi14?: number | null };
+}
+
+interface ScannerPayload {
+  generatedAt?: string;
+  reason?: string;
+  buyCandidates?: ScannerCandidate[];
+  shortCandidates?: ScannerCandidate[];
+}
+
 export function useDynamicTopPicks() {
-  const { data, isLoading, isError } = useAITopPicksQuery();
+  const { data, isLoading, isError } = useQuery<ScannerPayload>({
+    queryKey: ["dynamic-top-picks-live"],
+    queryFn: async () => {
+      const res = await apiFetch("/api/scanner/latest");
+      if (!res.ok) throw new Error(`Scanner failed: ${res.status}`);
+      return res.json();
+    },
+    staleTime: 60_000,
+    retry: 1,
+  });
 
   const picks: StockPick[] = useMemo(() => {
-    if (!data?.picks?.length) return [];
-
-    return data.picks
-      .map((aiPick: any) => {
-        // Find matching stock in allStocks for id/fundamentals/technicals
-        const base = allStocks.find(
-          (s) => s.symbol === aiPick.symbol
-        );
-        if (!base) return null;
-
-        // Merge AI-generated data over the base stock
-        return {
-          ...base,
-          cmp: aiPick.cmp ?? base.cmp,
-          changePct: aiPick.changePct ?? base.changePct,
-          change: (aiPick.changePct ?? base.changePct) * base.cmp / 100,
-          aiScore: aiPick.aiScore ?? base.aiScore,
-          riskLevel: aiPick.riskLevel ?? base.riskLevel,
-          expectedReturn1M: aiPick.expectedReturn1M ?? base.expectedReturn1M,
-          expectedReturn3M: aiPick.expectedReturn3M ?? base.expectedReturn3M,
-          expectedReturn1Y: aiPick.expectedReturn1Y ?? base.expectedReturn1Y,
-          holdingDuration: aiPick.holdingDuration ?? base.holdingDuration,
-          reasons: aiPick.reasons?.length ? aiPick.reasons : base.reasons,
-        } as StockPick;
-      })
-      .filter(Boolean) as StockPick[];
+    const combined = [...(data?.buyCandidates ?? []), ...(data?.shortCandidates ?? [])];
+    return combined.map((c) => ({
+      id: c.symbol,
+      symbol: c.symbol,
+      name: c.name,
+      sector: c.sector,
+      cmp: c.entryTrigger,
+      change: 0,
+      changePct: 0,
+      aiScore: Math.round(c.setupScore),
+      riskLevel: "Medium",
+      reasons: c.supportingEvidence ?? [],
+      calibrationStatus: "UNBACKTESTED",
+      dataSource: "Verified NSE Scanner",
+      technicals: {
+        rsi: c.indicators?.rsi14 ?? null,
+        trend: c.direction === "BUY" ? "Bullish" : "Bearish",
+      },
+    }));
   }, [data]);
 
   return {
     picks,
-    marketContext: data?.marketContext || "",
+    marketContext: data?.reason || "",
     generatedAt: data?.generatedAt || "",
     isLoading,
     isError,
-    isAIPowered: !!data?.picks?.length,
+    isAIPowered: picks.length > 0,
   };
 }

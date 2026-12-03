@@ -1,10 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
-import type { StockPick } from "@/data/mockData";
+import { apiFetch } from "@/lib/apiClient";
+import type { StockPick } from "@/types/market";
 import type { ChartPoint } from "@/hooks/useLiveStockData";
-
-const PREDICT_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/stock-predict`;
-const LEARN_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/prediction-learn`;
-const AUTH_HEADER = `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`;
 
 export interface ModelPrediction {
   predictedPrice: number;
@@ -78,53 +75,90 @@ export interface DashboardData {
 
 export interface MetricsResponse {
   metrics: PredictionMetrics | null;
-  weights: any[];
-  recentPredictions: any[];
+  weights: unknown[];
+  recentPredictions: unknown[];
   accuracyByPeriod: Record<string, number | null>;
 }
 
-async function fetchPrediction(stock: StockPick, chartData: ChartPoint[]): Promise<StockPrediction> {
-  const resp = await fetch(PREDICT_URL, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", Authorization: AUTH_HEADER },
-    body: JSON.stringify({
-      symbol: stock.symbol, name: stock.name, sector: stock.sector,
-      cmp: stock.cmp, change: stock.change, changePct: stock.changePct,
-      fundamentals: stock.fundamentals, technicals: stock.technicals,
-      sentimentScore: stock.sentimentScore, chartData: chartData.slice(-30),
-    }),
-  });
+async function fetchPrediction(stock: StockPick): Promise<StockPrediction> {
+  const resp = await apiFetch(
+    `/api/stock/${encodeURIComponent(stock.symbol)}/next-day-forecast`
+  );
   if (!resp.ok) {
     const err = await resp.json().catch(() => ({ error: "Request failed" }));
-    throw new Error(err.error || `Prediction failed: ${resp.status}`);
+    throw new Error(err.error || `Forecast failed: ${resp.status}`);
   }
-  return (await resp.json()).prediction;
+  const data = await resp.json();
+  const fc = data.forecast;
+  const target = Number(fc?.projectedCloseTarget ?? stock.cmp);
+  const low = Number(fc?.expectedRangeLow ?? stock.cmp);
+  const high = Number(fc?.expectedRangeHigh ?? stock.cmp);
+  const dir = String(fc?.direction ?? "NEUTRAL");
+  return {
+    predictedPrice: target,
+    predictedHigh: high,
+    predictedLow: low,
+    predicted1W: target,
+    predicted1M: target,
+    predicted3M: target,
+    confidence: Number(fc?.confidenceScore ?? 0),
+    signal: dir === "BULLISH" ? "Buy" : dir === "BEARISH" ? "Sell" : "Hold",
+    reasoning: `[UNBACKTESTED] ${fc?.rationale ?? "Derived from verified daily & intraday OHLCV."}`,
+    futurePrices: [],
+    historicalPredictions: [],
+    marketRegime: fc?.regime,
+  };
 }
 
 async function fetchMetrics(symbol: string): Promise<MetricsResponse> {
-  const resp = await fetch(LEARN_URL, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", Authorization: AUTH_HEADER },
-    body: JSON.stringify({ action: "get_metrics", symbol }),
-  });
+  const resp = await apiFetch(`/api/predictions/snapshots/${encodeURIComponent(symbol)}`);
   if (!resp.ok) return { metrics: null, weights: [], recentPredictions: [], accuracyByPeriod: {} };
-  return resp.json();
+  const json = await resp.json();
+  const acc = json.overallSymbolAccuracy;
+  return {
+    metrics: acc
+      ? {
+          avg_mae: acc.meanPathMaePct ?? 0,
+          avg_rmse: 0,
+          avg_mape: acc.meanPriceErrorPct ?? 0,
+          best_model: json.scheduler?.modelVersion ?? "pw-causal-15m-v2.1",
+          worst_model: "—",
+          total_predictions: acc.totalSnapshots ?? 0,
+        }
+      : null,
+    weights: [],
+    recentPredictions: json.snapshots ?? [],
+    accuracyByPeriod: {},
+  };
 }
 
 async function fetchDashboard(): Promise<DashboardData> {
-  const resp = await fetch(LEARN_URL, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", Authorization: AUTH_HEADER },
-    body: JSON.stringify({ action: "dashboard" }),
-  });
-  if (!resp.ok) throw new Error("Failed to load dashboard");
-  return resp.json();
+  const resp = await apiFetch("/api/predictions/accuracy");
+  if (!resp.ok) throw new Error("Failed to load prediction accuracy");
+  const json = await resp.json();
+  const acc = json.accuracy;
+  return {
+    totalPredictions: acc?.totalSnapshots ?? 0,
+    evaluatedPredictions: acc?.completedCount ?? 0,
+    avgError: acc?.meanPriceErrorPct ?? 0,
+    overallAccuracy: acc?.directionalAccuracyPct ?? 0,
+    leaderboard: (acc?.byStock ?? []).map(
+      (s: { key: string; directionalAccuracyPct: number | null; completed: number; meanPriceErrorPct: number | null }) => ({
+        symbol: s.key,
+        accuracy: s.directionalAccuracyPct ?? 0,
+        predictions: s.completed,
+        avgError: s.meanPriceErrorPct ?? 0,
+      })
+    ),
+    dailyResults: [],
+    aiVsMarket: null,
+  };
 }
 
 export function useStockPrediction(stock: StockPick | undefined, chartData: ChartPoint[]) {
   return useQuery({
     queryKey: ["stock-prediction", stock?.symbol],
-    queryFn: () => fetchPrediction(stock!, chartData),
+    queryFn: () => fetchPrediction(stock!),
     enabled: !!stock && chartData.length > 0,
     staleTime: 5 * 60_000,
     retry: 1,
@@ -136,7 +170,7 @@ export function usePredictionMetrics(symbol: string | undefined) {
     queryKey: ["prediction-metrics", symbol],
     queryFn: () => fetchMetrics(symbol!),
     enabled: !!symbol,
-    staleTime: 10 * 60_000,
+    staleTime: 5 * 60_000,
     retry: 1,
   });
 }

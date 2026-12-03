@@ -1,9 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
 import { isMarketOpen } from "@/lib/marketHolidays";
+import { getApiAccessToken } from "@/lib/apiClient";
 import type { ChartPoint } from "@/hooks/useLiveStockData";
 
-const INTRADAY_PREDICT_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/intraday-predict`;
-const AUTH_HEADER = `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`;
+const SUPABASE_URL = (import.meta.env.VITE_SUPABASE_URL || "").replace(/\/+$/, "");
+const INTRADAY_PREDICT_URL = SUPABASE_URL ? `${SUPABASE_URL}/functions/v1/intraday-predict` : "";
 
 export interface IntradayPredictionPoint {
   time: string;
@@ -81,9 +82,16 @@ async function fetchIntradayPrediction(
   dayHigh: number,
   dayLow: number,
 ): Promise<IntradayPrediction> {
+  const token = getApiAccessToken();
+  if (!INTRADAY_PREDICT_URL || !token) {
+    throw new Error("Authenticated Supabase session required for Edge intraday prediction.");
+  }
   const resp = await fetch(INTRADAY_PREDICT_URL, {
     method: "POST",
-    headers: { "Content-Type": "application/json", Authorization: AUTH_HEADER },
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${token}`,
+    },
     body: JSON.stringify({
       symbol,
       name,

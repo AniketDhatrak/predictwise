@@ -1,0 +1,92 @@
+[
+  {
+    "symbol": "RELIANCE",
+    "name": "Reliance Industries",
+    "sector": "Energy",
+    "addedAt": "2026-11-25T11:12:22.400Z",
+    "lastAnalysedAt": "2026-12-02T04:02:41.795Z",
+    "autoSchedule15m": true,
+    "isWatchlist": false,
+    "priority": 50
+  },
+  {
+    "symbol": "TCS",
+    "name": "Tata Consultancy Services",
+    "sector": "IT",
+    "addedAt": "2026-11-25T11:12:22.400Z",
+    "lastAnalysedAt": "2026-12-02T04:00:22.688Z",
+    "autoSchedule15m": true,
+    "isWatchlist": false,
+    "priority": 50
+  },
+  {
+    "symbol": "HDFCBANK",
+    "name": "HDFC Bank",
+    "sector": "Banking",
+    "addedAt": "2026-11-25T11:12:22.400Z",
+    "lastAnalysedAt": "2026-12-02T04:00:22.555Z",
+    "autoSchedule15m": true,
+    "isWatchlist": false,
+    "priority": 50
+  },
+  {
+    "symbol": "INFY",
+    "name": "Infosys",
+    "sector": "IT",
+    "addedAt": "2026-11-25T11:12:22.400Z",
+    "lastAnalysedAt": "2026-12-02T04:00:22.599Z",
+    "autoSchedule15m": true,
+    "isWatchlist": false,
+    "priority": 50
+  },
+  {
+    "symbol": "ICICIBANK",
+    "name": "ICICI Bank",
+    "sector": "Banking",
+    "addedAt": "2026-11-25T11:12:22.400Z",
+    "lastAnalysedAt": "2026-12-02T04:00:22.576Z",
+    "autoSchedule15m": true,
+    "isWatchlist": false,
+    "priority": 50
+  },
+  {
+    "symbol": "SBIN",
+    "name": "State Bank of India",
+    "sector": "Banking",
+    "addedAt": "2026-11-25T11:12:22.400Z",
+    "lastAnalysedAt": "2026-12-02T04:00:22.662Z",
+    "autoSchedule15m": true,
+    "isWatchlist": false,
+    "priority": 50
+  },
+  {
+    "symbol": "HAL",
+    "name": "Hindustan Aeronautics",
+    "sector": "Defence",
+    "addedAt": "2026-11-25T11:12:44.382Z",
+    "lastAnalysedAt": "2026-12-02T04:00:22.533Z",
+    "autoSchedule15m": true,
+    "isWatchlist": false,
+    "priority": 50
+  },
+  {
+    "symbol": "BEL",
+    "name": "Bharat Electronics",
+    "sector": "Defence",
+    "addedAt": "2026-11-25T11:23:44.256Z",
+    "lastAnalysedAt": "2026-12-02T04:00:22.502Z",
+    "autoSchedule15m": true,
+    "isWatchlist": true,
+    "priority": 100
+  },
+  {
+    "symbol": "SAIL",
+    "name": "Steel Authority of India",
+    "sector": "Metals",
+    "addedAt": "2026-11-30T15:15:15.064Z",
+    "lastAnalysedAt": "2026-12-02T04:00:22.642Z",
+    "autoSchedule15m": true,
+    "isWatchlist": false,
+    "priority": 50
+  }
+]

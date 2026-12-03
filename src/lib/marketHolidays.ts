@@ -22,6 +22,10 @@ export function isWeekend(date: Date): boolean {
   return day === 0 || day === 6;
 }
 
+export function isNseMarketHoliday(istDateStr: string): boolean {
+  return ALL_HOLIDAYS.has(istDateStr);
+}
+
 export function isMarketHoliday(date: Date): boolean {
   const dateStr = date.toISOString().slice(0, 10);
   return ALL_HOLIDAYS.has(dateStr);

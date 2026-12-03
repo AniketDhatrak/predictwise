@@ -1,294 +1,344 @@
-import { useState, useCallback, useEffect } from "react";
+import { useState, useCallback, useEffect, useMemo } from "react";
 import { Link } from "react-router-dom";
 import {
-  Loader2, TrendingUp, TrendingDown, ArrowUpRight, ArrowDownRight,
-  BarChart3, Sparkles, RefreshCw, ChevronDown, ChevronUp, Activity,
+  Loader2,
+  TrendingUp,
+  TrendingDown,
+  RefreshCw,
+  AlertTriangle,
+  Activity,
 } from "lucide-react";
-import ReactMarkdown from "react-markdown";
 import Navbar from "@/components/Navbar";
 import AIChatPanel from "@/components/AIChatPanel";
-import { allStocks } from "@/data/mockData";
-import { useMarketData } from "@/hooks/useMarketData";
+import { apiFetch } from "@/lib/apiClient";
+import type { UniverseStockItem } from "@/types/market";
 
-interface SectorAnalysis {
+interface ParsedSectorRow {
   sector: string;
+  changePct: number;
   trend: "Bullish" | "Neutral" | "Bearish";
   momentum: "Strong" | "Moderate" | "Weak";
-  changeToday: number;
-  outlook1M: string;
-  outlook3M: string;
-  confidence: number;
-  topStocks: string[];
-  keyDrivers: string[];
-  risks: string[];
-  summary: string;
+  lastPrice: number | null;
+  source: string;
+  constituents: UniverseStockItem[];
+}
+
+interface OverviewApiResponse {
+  fetchedAt: string;
+  marketOpenIst: boolean;
+  regime: string;
+  breadth: {
+    advancers: number | null;
+    decliners: number | null;
+    unchanged: number | null;
+    ratio: number | null;
+    source: string;
+  };
+  sectors: unknown;
 }
 
 const trendColors: Record<string, string> = {
-  Bullish: "text-bullish bg-bullish/10",
-  Neutral: "text-neutral bg-neutral/10",
-  Bearish: "text-bearish bg-bearish/10",
+  Bullish: "text-emerald-400 bg-emerald-500/10 border-emerald-500/30",
+  Neutral: "text-amber-300 bg-amber-500/10 border-amber-500/30",
+  Bearish: "text-red-400 bg-red-500/10 border-red-500/30",
 };
 
+function extractMcpSectors(raw: unknown): Array<{ name: string; changePct: number; lastPrice: number | null }> {
+  const out: Array<{ name: string; changePct: number; lastPrice: number | null }> = [];
+  if (!raw) return out;
+
+  const list = Array.isArray(raw)
+    ? raw
+    : typeof raw === "object" && raw !== null
+      ? (Array.isArray((raw as Record<string, unknown>).sectors)
+          ? ((raw as Record<string, unknown>).sectors as unknown[])
+          : Array.isArray((raw as Record<string, unknown>).data)
+            ? ((raw as Record<string, unknown>).data as unknown[])
+            : Array.isArray((raw as Record<string, unknown>).indices)
+              ? ((raw as Record<string, unknown>).indices as unknown[])
+              : [])
+      : [];
+
+  for (const item of list) {
+    if (!item || typeof item !== "object") continue;
+    const rec = item as Record<string, unknown>;
+    const name = String(rec.sector ?? rec.index ?? rec.name ?? rec.indexName ?? "").trim();
+    const changePct = Number(
+      rec.changePct ?? rec.percentChange ?? rec.pChange ?? rec.change_pct ?? rec.changePercent ?? NaN
+    );
+    const lastPrice = Number(rec.last ?? rec.lastPrice ?? rec.value ?? rec.price ?? NaN);
+    if (name && Number.isFinite(changePct)) {
+      out.push({
+        name,
+        changePct: Math.round(changePct * 100) / 100,
+        lastPrice: Number.isFinite(lastPrice) ? lastPrice : null,
+      });
+    }
+  }
+  return out;
+}
+
 const SectorAnalysisPage = () => {
-  const { sectors, liveData } = useMarketData();
-  const [sectorData, setSectorData] = useState<SectorAnalysis[] | null>(null);
-  const [overallSummary, setOverallSummary] = useState("");
-  const [isLoading, setIsLoading] = useState(false);
-  const [expanded, setExpanded] = useState<string | null>(null);
-  const [hasFetched, setHasFetched] = useState(false);
+  const [overview, setOverview] = useState<OverviewApiResponse | null>(null);
+  const [universe, setUniverse] = useState<UniverseStockItem[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
-  const fetchAnalysis = useCallback(async () => {
+  const fetchAnalysis = useCallback(async (force = false) => {
     setIsLoading(true);
-    setHasFetched(true);
-
+    setError(null);
     try {
-      const resp = await fetch(
-        `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/market-intelligence`,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
-          },
-          body: JSON.stringify({
-            action: "sector_analysis",
-            stocks: allStocks.map((s) => {
-              const live = liveData?.stocks?.[s.symbol];
-              return {
-                symbol: s.symbol, name: s.name, sector: s.sector,
-                cmp: live?.cmp ?? s.cmp,
-                changePct: live?.changePct ?? s.changePct,
-                fundamentals: s.fundamentals,
-                technicals: s.technicals, sentimentScore: s.sentimentScore,
-              };
-            }),
-            marketData: { sectors },
-          }),
-        }
-      );
-
-      if (!resp.ok) throw new Error("Failed to fetch");
-      const data = await resp.json();
-      setSectorData(data.sectors || []);
-      setOverallSummary(data.overallSummary || "");
-    } catch {
-      setSectorData([]);
-      setOverallSummary("Unable to generate sector analysis at this time.");
+      const [ovRes, uniRes] = await Promise.all([
+        apiFetch("/api/market/overview"),
+        apiFetch(`/api/stocks/universe${force ? "?refresh=1" : ""}`),
+      ]);
+      if (!ovRes.ok) {
+        const err = await ovRes.json().catch(() => ({}));
+        throw new Error(err.error || `Overview HTTP ${ovRes.status}`);
+      }
+      setOverview(await ovRes.json());
+      if (uniRes.ok) {
+        const uniJson = await uniRes.json();
+        setUniverse(uniJson.stocks ?? []);
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to load live NSE sector data");
     } finally {
       setIsLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    if (!hasFetched) fetchAnalysis();
-  }, [hasFetched, fetchAnalysis]);
+    fetchAnalysis(false);
+  }, [fetchAnalysis]);
 
-  const sortedSectors = sectorData ? [...sectorData].sort((a, b) => b.changeToday - a.changeToday) : null;
-  const bullishCount = sortedSectors?.filter(s => s.trend === "Bullish").length || 0;
-  const bearishCount = sortedSectors?.filter(s => s.trend === "Bearish").length || 0;
+  const rows: ParsedSectorRow[] = useMemo(() => {
+    const bySector = new Map<string, UniverseStockItem[]>();
+    for (const s of universe) {
+      const arr = bySector.get(s.sector) ?? [];
+      arr.push(s);
+      bySector.set(s.sector, arr);
+    }
+
+    const mcpSectors = extractMcpSectors(overview?.sectors);
+    if (mcpSectors.length > 0) {
+      return mcpSectors
+        .map((m) => {
+          const trend: "Bullish" | "Neutral" | "Bearish" =
+            m.changePct > 0.35 ? "Bullish" : m.changePct < -0.35 ? "Bearish" : "Neutral";
+          const momentum: "Strong" | "Moderate" | "Weak" =
+            Math.abs(m.changePct) >= 1.2 ? "Strong" : Math.abs(m.changePct) >= 0.4 ? "Moderate" : "Weak";
+          const norm = m.name.toLowerCase();
+          const constituents = universe.filter((u) => norm.includes(u.sector.toLowerCase()));
+          return {
+            sector: m.name,
+            changePct: m.changePct,
+            trend,
+            momentum,
+            lastPrice: m.lastPrice,
+            source: "NSE CM Market Live MCP (~1–3m delayed)",
+            constituents,
+          };
+        })
+        .sort((a, b) => b.changePct - a.changePct);
+    }
+
+    // Fallback: aggregate strictly from live verified NSE universe quotes (zero mock data)
+    return Array.from(bySector.entries())
+      .map(([sector, items]) => {
+        const avg = items.reduce((sum, x) => sum + x.changePercent, 0) / items.length;
+        const changePct = Math.round(avg * 100) / 100;
+        const trend: "Bullish" | "Neutral" | "Bearish" =
+          changePct > 0.35 ? "Bullish" : changePct < -0.35 ? "Bearish" : "Neutral";
+        const momentum: "Strong" | "Moderate" | "Weak" =
+          Math.abs(changePct) >= 1.2 ? "Strong" : Math.abs(changePct) >= 0.4 ? "Moderate" : "Weak";
+        return {
+          sector,
+          changePct,
+          trend,
+          momentum,
+          lastPrice: null,
+          source: `Verified NSE Universe (${items.length} live equities)`,
+          constituents: items.sort((a, b) => b.changePercent - a.changePercent),
+        };
+      })
+      .sort((a, b) => b.changePct - a.changePct);
+  }, [overview, universe]);
+
+  const bullishCount = rows.filter((s) => s.trend === "Bullish").length;
+  const bearishCount = rows.filter((s) => s.trend === "Bearish").length;
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-background text-foreground">
       <Navbar />
-      <div className="container px-4 py-6 sm:py-8">
-        <div className="mb-4 flex items-center justify-between sm:mb-6">
+      <main className="container mx-auto space-y-6 px-4 py-6 lg:px-8">
+        <div className="flex flex-wrap items-end justify-between gap-3 border-b border-border pb-4">
           <div>
-            <h1 className="text-xl font-extrabold sm:text-2xl lg:text-3xl">Sector Analysis</h1>
-            <p className="text-muted-foreground text-xs mt-1 sm:text-sm">AI-powered aggregate predictions & trends</p>
+            <h1 className="text-2xl font-bold tracking-tight">Live NSE Sector Analysis</h1>
+            <p className="mt-1 text-xs text-muted-foreground">
+              Real exchange sectoral performance from NSE CM Market Live MCP &amp; verified NSE OHLCV feeds · Forward sector signals are UNBACKTESTED
+            </p>
           </div>
-          <button
-            onClick={fetchAnalysis}
-            disabled={isLoading}
-            className="flex items-center gap-1.5 rounded-lg bg-muted px-2.5 py-1.5 text-[10px] font-medium text-muted-foreground hover:text-foreground disabled:opacity-50 sm:px-3 sm:py-2 sm:text-xs"
-          >
-            <RefreshCw className={`h-3 w-3 sm:h-3.5 sm:w-3.5 ${isLoading ? "animate-spin" : ""}`} />
-            <span className="hidden sm:inline">Refresh</span>
-          </button>
+          <div className="flex items-center gap-3 text-xs">
+            {overview?.fetchedAt && (
+              <span className="font-mono text-muted-foreground tabular-nums">
+                Synced {new Date(overview.fetchedAt).toLocaleTimeString("en-IN")} IST
+              </span>
+            )}
+            <button
+              type="button"
+              onClick={() => fetchAnalysis(true)}
+              disabled={isLoading}
+              className="inline-flex items-center gap-1.5 rounded-md border border-border bg-secondary px-3 py-1.5 font-semibold text-foreground hover:bg-secondary/80 disabled:opacity-50"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${isLoading ? "animate-spin" : ""}`} />
+              Refresh
+            </button>
+          </div>
         </div>
 
-        {isLoading && !sectorData && (
-          <div className="flex items-center justify-center gap-2 py-20 text-sm text-muted-foreground">
-            <Loader2 className="h-5 w-5 animate-spin text-primary" />
-            AI analyzing all sector data...
+        {error && (
+          <div role="alert" className="rounded-lg border border-red-500/40 bg-red-500/10 p-4 text-xs text-red-300">
+            <AlertTriangle className="mr-1.5 inline h-4 w-4" />
+            {error}
           </div>
         )}
 
-        {sortedSectors && (
-          <div className="space-y-4 sm:space-y-6">
-            {overallSummary && (
-              <div className="glass-card rounded-xl p-4 sm:p-6">
-                <h3 className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-3 sm:text-sm">
-                  <Sparkles className="h-4 w-4 text-primary" /> AI Market Overview
-                </h3>
-                <div className="prose prose-sm prose-invert max-w-none text-xs sm:text-sm [&_p]:mb-1 [&_strong]:text-foreground">
-                  <ReactMarkdown>{overallSummary}</ReactMarkdown>
-                </div>
+        {isLoading && rows.length === 0 ? (
+          <div className="flex items-center justify-center gap-2 py-20 text-sm text-muted-foreground">
+            <Loader2 className="h-5 w-5 animate-spin text-primary" />
+            Loading verified NSE sector telemetry...
+          </div>
+        ) : (
+          <div className="space-y-6">
+            {/* Summary Cards */}
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+              <div className="rounded-lg border border-border bg-card p-4 text-center">
+                <p className="text-[10px] uppercase text-muted-foreground">Sectors Tracked</p>
+                <p className="mt-1 font-mono text-2xl font-bold text-primary">{rows.length}</p>
               </div>
-            )}
-
-            {/* Sector Summary Cards */}
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3">
-              <div className="glass-card rounded-xl p-3 text-center sm:p-4">
-                <p className="text-[9px] text-muted-foreground uppercase sm:text-[10px]">Analyzed</p>
-                <p className="text-xl font-bold font-mono text-primary sm:text-2xl">{sortedSectors.length}</p>
+              <div className="rounded-lg border border-border bg-card p-4 text-center">
+                <p className="text-[10px] uppercase text-muted-foreground">Bullish (&gt; +0.35%)</p>
+                <p className="mt-1 font-mono text-2xl font-bold text-emerald-400">{bullishCount}</p>
               </div>
-              <div className="glass-card rounded-xl p-3 text-center sm:p-4">
-                <p className="text-[9px] text-muted-foreground uppercase sm:text-[10px]">Bullish</p>
-                <p className="text-xl font-bold font-mono text-bullish sm:text-2xl">{bullishCount}</p>
+              <div className="rounded-lg border border-border bg-card p-4 text-center">
+                <p className="text-[10px] uppercase text-muted-foreground">Bearish (&lt; -0.35%)</p>
+                <p className="mt-1 font-mono text-2xl font-bold text-red-400">{bearishCount}</p>
               </div>
-              <div className="glass-card rounded-xl p-3 text-center sm:p-4">
-                <p className="text-[9px] text-muted-foreground uppercase sm:text-[10px]">Bearish</p>
-                <p className="text-xl font-bold font-mono text-bearish sm:text-2xl">{bearishCount}</p>
-              </div>
-              <div className="glass-card rounded-xl p-3 text-center sm:p-4">
-                <p className="text-[9px] text-muted-foreground uppercase sm:text-[10px]">Neutral</p>
-                <p className="text-xl font-bold font-mono text-neutral sm:text-2xl">{sortedSectors.length - bullishCount - bearishCount}</p>
+              <div className="rounded-lg border border-border bg-card p-4 text-center">
+                <p className="text-[10px] uppercase text-muted-foreground">Nifty Regime</p>
+                <p className="mt-1 flex items-center justify-center gap-1 font-mono text-sm font-bold text-foreground">
+                  <Activity className="h-3.5 w-3.5 text-primary" />
+                  {overview?.regime ?? "unknown"}
+                </p>
               </div>
             </div>
 
-            {/* Sector Heatmap */}
-            <div className="glass-card rounded-xl p-4 sm:p-5">
-              <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-3 sm:mb-4 sm:text-sm">Sector Performance Map</h3>
-              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
-                {sortedSectors.map((s) => {
-                  const bg = s.changeToday > 1.5
-                    ? "bg-bullish/20 border-bullish/30"
-                    : s.changeToday > 0
-                    ? "bg-bullish/10 border-bullish/20"
-                    : s.changeToday > -0.5
-                    ? "bg-neutral/10 border-neutral/20"
-                    : "bg-bearish/10 border-bearish/20";
+            {/* Heatmap Grid */}
+            <section className="rounded-lg border border-border bg-card p-4">
+              <h2 className="mb-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                Live Sector Performance Heatmap
+              </h2>
+              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4">
+                {rows.map((s) => {
+                  const bg =
+                    s.changePct > 1.0
+                      ? "bg-emerald-500/20 border-emerald-500/30"
+                      : s.changePct > 0
+                        ? "bg-emerald-500/10 border-emerald-500/20"
+                        : s.changePct > -0.5
+                          ? "bg-amber-500/10 border-amber-500/20"
+                          : "bg-red-500/10 border-red-500/20";
                   return (
-                    <button
-                      key={s.sector}
-                      onClick={() => setExpanded(expanded === s.sector ? null : s.sector)}
-                      className={`rounded-lg border p-2.5 text-center transition-all hover:scale-[1.02] sm:p-3 ${bg}`}
-                    >
-                      <p className="text-[10px] font-semibold sm:text-xs">{s.sector}</p>
-                      <p className={`mt-0.5 text-sm font-bold font-mono sm:mt-1 sm:text-base ${s.changeToday >= 0 ? "text-bullish" : "text-bearish"}`}>
-                        {s.changeToday >= 0 ? "+" : ""}{s.changeToday.toFixed(1)}%
+                    <div key={s.sector} className={`rounded-lg border p-3 text-center ${bg}`}>
+                      <p className="text-xs font-semibold text-foreground">{s.sector}</p>
+                      <p
+                        className={`mt-1 font-mono text-base font-bold tabular-nums ${
+                          s.changePct >= 0 ? "text-emerald-400" : "text-red-400"
+                        }`}
+                      >
+                        {s.changePct >= 0 ? "+" : ""}
+                        {s.changePct.toFixed(2)}%
                       </p>
-                      <span className={`inline-block mt-0.5 rounded-full px-1.5 py-0.5 text-[8px] font-bold sm:mt-1 sm:px-2 sm:text-[9px] ${trendColors[s.trend] || ''}`}>
-                        {s.trend}
+                      <span
+                        className={`mt-1 inline-block rounded border px-1.5 py-0.5 text-[10px] font-semibold ${
+                          trendColors[s.trend]
+                        }`}
+                      >
+                        {s.trend} · {s.momentum}
                       </span>
-                    </button>
+                    </div>
                   );
                 })}
               </div>
-            </div>
+            </section>
 
-            {/* Detailed Sector Cards */}
-            <div className="space-y-3">
-              <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground sm:text-sm">Detailed Sector Analysis</h3>
-              {sortedSectors.map((s) => {
-                const isOpen = expanded === s.sector;
-                return (
-                  <div key={s.sector} className="glass-card rounded-xl overflow-hidden">
-                    <button
-                      onClick={() => setExpanded(isOpen ? null : s.sector)}
-                      className="w-full flex items-center justify-between p-3 hover:bg-muted/20 transition-colors text-left sm:p-4"
-                    >
-                      <div className="flex items-center gap-3 sm:gap-4">
-                        <div className={`flex h-8 w-8 items-center justify-center rounded-lg sm:h-10 sm:w-10 ${s.changeToday >= 0 ? 'bg-bullish/10' : 'bg-bearish/10'}`}>
-                          {s.changeToday >= 0 ? (
-                            <TrendingUp className="h-4 w-4 text-bullish sm:h-5 sm:w-5" />
-                          ) : (
-                            <TrendingDown className="h-4 w-4 text-bearish sm:h-5 sm:w-5" />
-                          )}
-                        </div>
-                        <div>
-                          <p className="text-sm font-bold sm:text-base">{s.sector}</p>
-                          <p className={`text-[10px] font-semibold sm:text-xs ${s.changeToday >= 0 ? "text-bullish" : "text-bearish"}`}>
-                            {s.changeToday >= 0 ? "+" : ""}{s.changeToday.toFixed(2)}% today
-                          </p>
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-2 sm:gap-4">
-                        <span className={`hidden rounded-full px-2.5 py-0.5 text-[10px] font-bold sm:inline-block ${trendColors[s.trend] || ''}`}>{s.trend}</span>
-                        <div className="text-right">
-                          <p className="text-[9px] text-muted-foreground sm:text-[10px]">Confidence</p>
-                          <p className="text-xs font-bold font-mono text-primary sm:text-sm">{s.confidence}%</p>
-                        </div>
-                        {isOpen ? <ChevronUp className="h-3.5 w-3.5 text-muted-foreground sm:h-4 sm:w-4" /> : <ChevronDown className="h-3.5 w-3.5 text-muted-foreground sm:h-4 sm:w-4" />}
-                      </div>
-                    </button>
-
-                    {isOpen && (
-                      <div className="px-3 pb-3 space-y-3 border-t border-border/30 pt-3 sm:px-4 sm:pb-4 sm:space-y-4">
-                        <p className="text-xs text-foreground/80 sm:text-sm">{s.summary}</p>
-
-                        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 sm:gap-3">
-                          <div className="rounded-lg bg-muted/50 p-3">
-                            <p className="text-[9px] font-semibold text-muted-foreground mb-1 sm:text-[10px]">1-Month Outlook</p>
-                            <p className="text-[11px] text-foreground/80 sm:text-xs">{s.outlook1M}</p>
-                          </div>
-                          <div className="rounded-lg bg-muted/50 p-3">
-                            <p className="text-[9px] font-semibold text-muted-foreground mb-1 sm:text-[10px]">3-Month Outlook</p>
-                            <p className="text-[11px] text-foreground/80 sm:text-xs">{s.outlook3M}</p>
-                          </div>
-                        </div>
-
-                        {s.topStocks?.length > 0 && (
-                          <div>
-                            <p className="text-[9px] font-semibold text-muted-foreground mb-1.5 sm:text-[10px]">Top Stocks</p>
-                            <div className="flex flex-wrap gap-1.5">
-                              {s.topStocks.map((sym) => (
-                                <Link
-                                  key={sym}
-                                  to={`/stock/${sym}`}
-                                  className="rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-medium text-primary hover:bg-primary/20 sm:px-2.5 sm:text-[11px]"
-                                >
-                                  {sym}
-                                </Link>
-                              ))}
-                            </div>
-                          </div>
+            {/* Detailed Sector Constituents */}
+            <section className="space-y-3">
+              <h2 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                Verified Sector Breakdown &amp; Live NSE Constituents
+              </h2>
+              {rows.map((s) => (
+                <div key={s.sector} className="rounded-lg border border-border bg-card p-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-3">
+                      <div
+                        className={`flex h-9 w-9 items-center justify-center rounded-lg ${
+                          s.changePct >= 0 ? "bg-emerald-500/10" : "bg-red-500/10"
+                        }`}
+                      >
+                        {s.changePct >= 0 ? (
+                          <TrendingUp className="h-4 w-4 text-emerald-400" />
+                        ) : (
+                          <TrendingDown className="h-4 w-4 text-red-400" />
                         )}
-
-                        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 sm:gap-3">
-                          <div className="rounded-lg border border-bullish/20 bg-bullish/5 p-3">
-                            <p className="text-[9px] font-semibold text-bullish mb-1 sm:text-[10px]">Key Drivers</p>
-                            <ul className="space-y-0.5">
-                              {(s.keyDrivers || []).map((d, i) => (
-                                <li key={i} className="text-[10px] text-foreground/70 sm:text-[11px]">▲ {d}</li>
-                              ))}
-                            </ul>
-                          </div>
-                          <div className="rounded-lg border border-bearish/20 bg-bearish/5 p-3">
-                            <p className="text-[9px] font-semibold text-bearish mb-1 sm:text-[10px]">Risks</p>
-                            <ul className="space-y-0.5">
-                              {(s.risks || []).map((r, i) => (
-                                <li key={i} className="text-[10px] text-foreground/70 sm:text-[11px]">▼ {r}</li>
-                              ))}
-                            </ul>
-                          </div>
-                        </div>
-
-                        <div className="space-y-1">
-                          <div className="flex items-center justify-between text-[9px] sm:text-[10px]">
-                            <span className="text-muted-foreground">AI Confidence</span>
-                            <span className="font-bold font-mono text-primary">{s.confidence}%</span>
-                          </div>
-                          <div className="h-1.5 rounded-full bg-muted">
-                            <div
-                              className="h-full rounded-full transition-all duration-500"
-                              style={{
-                                width: `${s.confidence}%`,
-                                background: s.confidence >= 70 ? "hsl(var(--bullish))" : s.confidence >= 50 ? "hsl(var(--neutral))" : "hsl(var(--bearish))",
-                              }}
-                            />
-                          </div>
-                        </div>
                       </div>
-                    )}
+                      <div>
+                        <p className="text-sm font-bold text-foreground">{s.sector}</p>
+                        <p className="text-[11px] text-muted-foreground">{s.source}</p>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-3 font-mono tabular-nums">
+                      {s.lastPrice !== null && (
+                        <span className="text-xs text-muted-foreground">
+                          Index: {s.lastPrice.toLocaleString("en-IN")}
+                        </span>
+                      )}
+                      <span
+                        className={`text-sm font-bold ${
+                          s.changePct >= 0 ? "text-emerald-400" : "text-red-400"
+                        }`}
+                      >
+                        {s.changePct >= 0 ? "+" : ""}
+                        {s.changePct.toFixed(2)}%
+                      </span>
+                    </div>
                   </div>
-                );
-              })}
-            </div>
+
+                  {s.constituents.length > 0 && (
+                    <div className="mt-3 flex flex-wrap gap-2 border-t border-border/60 pt-3">
+                      {s.constituents.map((c) => (
+                        <Link
+                          key={c.symbol}
+                          to={`/stock/${encodeURIComponent(c.symbol)}`}
+                          className="inline-flex items-center gap-1.5 rounded-md border border-border bg-background/60 px-2.5 py-1 font-mono text-[11px] hover:border-primary/40"
+                        >
+                          <span className="font-bold text-foreground">{c.symbol}</span>
+                          <span className="text-muted-foreground">₹{c.price.toFixed(1)}</span>
+                          <span className={c.changePercent >= 0 ? "text-emerald-400" : "text-red-400"}>
+                            {c.changePercent >= 0 ? "+" : ""}
+                            {c.changePercent.toFixed(2)}%
+                          </span>
+                        </Link>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              ))}
+            </section>
           </div>
         )}
-      </div>
+      </main>
       <AIChatPanel />
     </div>
   );

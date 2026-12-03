@@ -1,5 +1,5 @@
 import { TrendingUp, TrendingDown, Minus } from "lucide-react";
-import type { MarketSentiment } from "@/data/mockData";
+import type { MarketSentiment } from "@/types/market";
 
 const config = {
   Bullish: { icon: TrendingUp, className: "bg-bullish/15 text-bullish border-bullish/30", label: "Bullish" },

@@ -1,19 +1,25 @@
 project_id = "fmtlxwtszcrxrupvraqg"
 
 [functions.stock-chat]
-verify_jwt = false
+verify_jwt = true
 
 [functions.stock-data]
-verify_jwt = false
+verify_jwt = true
 
 [functions.stock-predict]
-verify_jwt = false
+verify_jwt = true
 
 [functions.prediction-learn]
-verify_jwt = false
+verify_jwt = true
 
 [functions.market-intelligence]
-verify_jwt = false
+verify_jwt = true
 
 [functions.intraday-predict]
-verify_jwt = false
+verify_jwt = true
+
+[functions.mf-predict]
+verify_jwt = true
+
+[functions.prediction-scheduler]
+verify_jwt = true

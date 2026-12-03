@@ -1,7 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
-
-const STOCK_DATA_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/stock-data`;
-const AUTH_HEADER = `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`;
+import { apiFetch } from "@/lib/apiClient";
+import type { UniverseStockItem } from "@/types/market";
 
 interface LiveStockQuote {
   symbol: string;
@@ -14,7 +13,6 @@ interface LiveStockQuote {
   pe: number;
   fiftyDayAvg: number;
   twoHundredDayAvg: number;
-  marketTimestamp?: string | null;
 }
 
 interface LiveIndices {
@@ -27,12 +25,13 @@ interface LiveQuotesResponse {
   indices: LiveIndices;
 }
 
-interface ChartPoint {
+export interface ChartPoint {
   date: string;
   price: number;
   open?: number;
   high?: number;
   low?: number;
+  close?: number;
   volume?: number;
 }
 
@@ -69,55 +68,122 @@ export interface LiveMutualFund {
 }
 
 async function fetchLiveQuotes(symbols: string[]): Promise<LiveQuotesResponse> {
-  const resp = await fetch(STOCK_DATA_URL, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", Authorization: AUTH_HEADER },
-    body: JSON.stringify({ action: "quotes", symbols }),
-  });
-  if (!resp.ok) throw new Error(`Failed to fetch quotes: ${resp.status}`);
-  return resp.json();
+  const [uniRes, ovRes] = await Promise.all([
+    apiFetch("/api/stocks/universe"),
+    apiFetch("/api/market/overview"),
+  ]);
+  if (!uniRes.ok) throw new Error(`Failed to fetch verified quotes: ${uniRes.status}`);
+
+  const uniJson = (await uniRes.json()) as { stocks?: UniverseStockItem[] };
+  const filterSet = new Set(symbols.map((s) => s.toUpperCase()));
+  const stocks: Record<string, LiveStockQuote> = {};
+
+  for (const s of uniJson.stocks ?? []) {
+    if (filterSet.size > 0 && !filterSet.has(s.symbol.toUpperCase())) continue;
+    stocks[s.symbol] = {
+      symbol: s.symbol,
+      name: s.name,
+      cmp: s.price,
+      change: s.change,
+      changePct: s.changePercent,
+      volume: s.volume,
+      marketCap: 0,
+      pe: 0,
+      fiftyDayAvg: s.ema20 ?? s.price,
+      twoHundredDayAvg: s.ema20 ?? s.price,
+    };
+  }
+
+  const indices: LiveIndices = {};
+  if (ovRes.ok) {
+    const ovJson = (await ovRes.json()) as {
+      indices?: Array<{ symbol: string; value: number | null; change: number | null; changePct: number | null }>;
+    };
+    for (const idx of ovJson.indices ?? []) {
+      if (idx.symbol === "^NSEI" && idx.value !== null) {
+        indices.nifty = { value: idx.value, change: idx.change ?? 0, changePct: idx.changePct ?? 0 };
+      }
+      if (idx.symbol === "^BSESN" && idx.value !== null) {
+        indices.sensex = { value: idx.value, change: idx.change ?? 0, changePct: idx.changePct ?? 0 };
+      }
+    }
+  }
+
+  return { stocks, indices };
 }
 
 async function fetchLiveChart(symbol: string, range = "3mo"): Promise<ChartPoint[]> {
-  const resp = await fetch(STOCK_DATA_URL, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", Authorization: AUTH_HEADER },
-    body: JSON.stringify({ action: "chart", symbol, range }),
-  });
-  if (!resp.ok) throw new Error(`Failed to fetch chart: ${resp.status}`);
+  if (!symbol || !symbol.trim()) return [];
+  const clean = symbol.trim().toUpperCase();
+  const isIntraday = range === "1d" || range === "5d";
+  const timeframe = isIntraday ? "5m" : "1d";
+  const mappedRange =
+    range === "1d"
+      ? "1d"
+      : range === "5d"
+        ? "5d"
+        : range === "1mo"
+          ? "1mo"
+          : range === "6mo"
+            ? "6mo"
+            : range === "1y"
+              ? "1y"
+              : "3mo";
+  const resp = await apiFetch(
+    `/api/market/ohlcv/${encodeURIComponent(clean)}?timeframe=${timeframe}&range=${mappedRange}`
+  );
+  if (!resp.ok) throw new Error(`Failed to fetch verified chart: ${resp.status}`);
   const data = await resp.json();
-  return data.chart || [];
+  const candles = Array.isArray(data?.candles) ? data.candles : [];
+  return candles.map(
+    (c: { date?: string; open: number; high: number; low: number; close: number; volume: number }) => ({
+      date: c.date || "",
+      price: c.close,
+      open: c.open,
+      high: c.high,
+      low: c.low,
+      close: c.close,
+      volume: c.volume,
+    })
+  );
 }
 
 async function fetchMarketStocks(): Promise<MarketStock[]> {
-  const resp = await fetch(STOCK_DATA_URL, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", Authorization: AUTH_HEADER },
-    body: JSON.stringify({ action: "market_stocks" }),
-  });
-  if (!resp.ok) throw new Error(`Failed to fetch market stocks: ${resp.status}`);
-  const data = await resp.json();
-  return data.stocks || [];
+  const resp = await apiFetch("/api/stocks/universe");
+  if (!resp.ok) throw new Error(`Failed to fetch verified NSE stocks: ${resp.status}`);
+  const data = (await resp.json()) as { stocks?: UniverseStockItem[] };
+  return (data.stocks ?? []).map((s) => ({
+    id: s.symbol,
+    symbol: s.symbol,
+    name: s.name,
+    sector: s.sector,
+    cmp: s.price,
+    change: s.change,
+    changePct: s.changePercent,
+    volume: s.volume,
+    marketCap: s.price >= 500 ? "Large" : s.price >= 150 ? "Mid" : "Small",
+    marketCapValue: 0,
+    pe: null,
+    fiftyDayAvg: s.ema20,
+    twoHundredDayAvg: null,
+    fiftyTwoWeekHigh: s.dayHigh,
+    fiftyTwoWeekLow: s.dayLow,
+  }));
 }
 
 async function fetchMutualFunds(): Promise<LiveMutualFund[]> {
-  const resp = await fetch(STOCK_DATA_URL, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", Authorization: AUTH_HEADER },
-    body: JSON.stringify({ action: "mutual_funds" }),
-  });
-  if (!resp.ok) throw new Error(`Failed to fetch mutual funds: ${resp.status}`);
-  const data = await resp.json();
-  return data.funds || [];
+  // Mutual fund NAV feed is out of scope for NSE equity intraday engine; return empty rather than fabricating NAVs
+  return [];
 }
 
 export function useLiveQuotes(symbols: string[]) {
   return useQuery({
     queryKey: ["live-quotes", symbols],
     queryFn: () => fetchLiveQuotes(symbols),
+    enabled: symbols.length > 0,
     refetchInterval: 60_000,
     staleTime: 30_000,
-    retry: 2,
+    retry: 1,
   });
 }
 
@@ -126,9 +192,10 @@ export function useLiveChart(symbol: string, range = "3mo") {
   return useQuery({
     queryKey: ["live-chart", symbol, range],
     queryFn: () => fetchLiveChart(symbol, range),
+    enabled: Boolean(symbol && symbol.trim()),
     staleTime: isIntraday ? 60_000 : 5 * 60_000,
     refetchInterval: isIntraday ? 60_000 : undefined,
-    retry: 2,
+    retry: 1,
   });
 }
 
@@ -138,7 +205,7 @@ export function useMarketStocks() {
     queryFn: fetchMarketStocks,
     staleTime: 60_000,
     refetchInterval: 120_000,
-    retry: 2,
+    retry: 1,
   });
 }
 
@@ -147,8 +214,8 @@ export function useMutualFunds() {
     queryKey: ["mutual-funds"],
     queryFn: fetchMutualFunds,
     staleTime: 5 * 60_000,
-    retry: 2,
+    retry: 0,
   });
 }
 
-export type { LiveStockQuote, LiveIndices, LiveQuotesResponse, ChartPoint };
+export type { LiveStockQuote, LiveIndices, LiveQuotesResponse };

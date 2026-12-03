@@ -1,11 +1,10 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
-
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers":
-    "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
-};
+import {
+  getRestrictedCorsHeaders,
+  requireSupabaseJwt,
+  enforceEdgeRateLimit,
+  sanitizeUntrustedForAi,
+} from "../_shared/security.ts";
 
 const MODEL_PERSPECTIVES = [
   "nav_momentum",
@@ -139,17 +138,35 @@ function calibrateMFConfidence(rawConf: number, category: string, volatility: nu
 }
 
 serve(async (req) => {
-  if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
+  const corsHeaders = getRestrictedCorsHeaders(req.headers.get("origin"));
+  if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: corsHeaders });
 
   try {
-    const { schemeCode, name, category, riskLevel, fundHouse, nav, navChange, return1Y, return3Y, return5Y, chartData } = await req.json();
+    const auth = await requireSupabaseJwt(req, corsHeaders);
+    if (!auth.ok) return auth.response;
+
+    const rateLimited = await enforceEdgeRateLimit(
+      auth.admin,
+      auth.user.id,
+      "mf-predict",
+      20,
+      60,
+      corsHeaders
+    );
+    if (rateLimited) return rateLimited;
+
+    const body = await req.json();
+    const schemeCode = sanitizeUntrustedForAi(String(body.schemeCode ?? ""), 24);
+    const name = sanitizeUntrustedForAi(String(body.name ?? ""), 120);
+    const category = sanitizeUntrustedForAi(String(body.category ?? ""), 40);
+    const riskLevel = sanitizeUntrustedForAi(String(body.riskLevel ?? ""), 30);
+    const fundHouse = sanitizeUntrustedForAi(String(body.fundHouse ?? ""), 80);
+    const { nav, navChange, return1Y, return3Y, return5Y, chartData } = body;
 
     const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
     if (!LOVABLE_API_KEY) throw new Error("LOVABLE_API_KEY is not configured");
 
-    const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
-    const supabaseKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-    const supabase = createClient(supabaseUrl, supabaseKey);
+    const supabase = auth.admin;
 
     const regime = detectMarketRegime(chartData || []);
     const mfSymbol = `MF_${schemeCode}`;
@@ -266,9 +283,9 @@ ${accuracyContext}
 3. 5-year predictions should reflect historical CAGR trends with appropriate range.
 4. Write reasoning like a veteran fund analyst, citing specific indicators and fundamentals.
 
-═══ MODEL INSTRUCTIONS ═══
-Generate predictions from ALL 8 models adapted for mutual funds. Each outputs: predictedNav, predicted1M, predicted3M, predicted6M, predicted1Y, predicted5Y, confidence (0-100).
-Combine using weights above. Generate 60 future NAV predictions.`;
+═══ ANALYTICAL PERSPECTIVE INSTRUCTIONS ═══
+Generate structured analytical perspectives adapted for mutual funds (qualitative heuristic lenses, NOT 8 independent trained ML models). Each outputs: predictedNav, predicted1M, predicted3M, predicted6M, predicted1Y, predicted5Y, confidence (0-100, experimental).
+Combine using weights above. Generate 60 future NAV projection points.`;
 
     const modelSchema = {
       type: "object" as const,
@@ -288,14 +305,14 @@ Combine using weights above. Generate 60 future NAV predictions.`;
       body: JSON.stringify({
         model: "google/gemini-3-flash-preview",
         messages: [
-          { role: "system", content: `You are a quantitative hybrid multi-model ensemble NAV prediction engine for Indian mutual funds. Simulate 8 independent analytical models, weight by accuracy and regime. Be calibrated — Debt funds are stable, Equity funds are volatile. All prices in INR (₹). Write like a veteran fund analyst.` },
+          { role: "system", content: `You are an objective Indian mutual fund research analyst (not SEBI-registered). Provide structured multi-perspective NAV analysis weighted by category volatility — Debt funds are stable, Equity funds are volatile. Clearly distinguish qualitative perspectives from statistical certainty. All prices in INR (₹).` },
           { role: "user", content: prompt },
         ],
         tools: [{
           type: "function",
           function: {
             name: "ensemble_mf_prediction",
-            description: "Return structured 8-model ensemble mutual fund NAV prediction",
+            description: "Return structured multi-perspective mutual fund NAV analysis",
             parameters: {
               type: "object",
               properties: {

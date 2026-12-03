@@ -1,0 +1,1119 @@
+{
+  "updatedAt": "2026-12-02T10:26:24.117Z",
+  "activeWeights": {
+    "QUANTITATIVE_ANALYST": 0.3,
+    "TECHNICAL_PATTERN_ANALYST": 0.2,
+    "HISTORICAL_PROBABILITY_ANALYST": 0.18,
+    "MARKET_REGIME_ANALYST": 0.18,
+    "EQUITY_CATALYST_ANALYST": 0.14,
+    "BULL_CASE_ANALYST": 0.09,
+    "BEAR_CASE_ANALYST": 0.09,
+    "RISK_ANALYST": 1,
+    "FINAL_DECISION_SYNTHESIZER": 1
+  },
+  "records": [
+    {
+      "analysisId": "ta-BEL-1796056880111",
+      "symbol": "BEL",
+      "sector": "Defence",
+      "timeframe": "5m",
+      "createdAt": "2026-11-30T16:41:20.110Z",
+      "createdAtMs": 1796056880110,
+      "horizonMinutes": 60,
+      "priceAtAnalysis": 410.65,
+      "decision": "NO TRADE",
+      "weightedCompositeScore": -40,
+      "calibratedConfidence": 19,
+      "entryPrice": null,
+      "stopLoss": null,
+      "target1": null,
+      "probUpPct": 27.45,
+      "probDownPct": 59.79,
+      "probSidewaysPct": 12.76,
+      "evidenceFingerprint": "ev-de9da67ce1216c76",
+      "hadActiveCatalyst": false,
+      "hadConfirmedPattern": true,
+      "specialists": [
+        {
+          "agentId": "QUANTITATIVE_ANALYST",
+          "agentName": "Quantitative Analyst",
+          "stance": "BEARISH",
+          "directionalScore": -66,
+          "confidence": 70,
+          "provider": "PredictWise Deterministic Quant Engine",
+          "model": "pw-quant-deterministic-v1",
+          "executionMode": "DETERMINISTIC_QUANT",
+          "citedEvidenceIds": [
+            "e1",
+            "e5"
+          ]
+        },
+        {
+          "agentId": "TECHNICAL_PATTERN_ANALYST",
+          "agentName": "Technical & Chart Pattern Analyst",
+          "stance": "BEARISH",
+          "directionalScore": -100,
+          "confidence": 84,
+          "provider": "PredictWise Deterministic Quant Engine",
+          "model": "pw-quant-deterministic-v1",
+          "executionMode": "DETERMINISTIC_QUANT",
+          "citedEvidenceIds": [
+            "e2",
+            "e1"
+          ]
+        },
+        {
+          "agentId": "EQUITY_CATALYST_ANALYST",
+          "agentName": "Equity & Catalyst Research Analyst",
+          "stance": "NEUTRAL",
+          "directionalScore": 0,
+          "confidence": 35,
+          "provider": "PredictWise Deterministic Quant Engine",
+          "model": "pw-quant-deterministic-v1",
+          "executionMode": "DETERMINISTIC_QUANT",
+          "citedEvidenceIds": [
+            "e3"
+          ]
+        },
+        {
+          "agentId": "MARKET_REGIME_ANALYST",
+          "agentName": "Market & Regime Analyst",
+          "stance": "BULLISH",
+          "directionalScore": 55,
+          "confidence": 53,
+          "provider": "PredictWise Deterministic Quant Engine",
+          "model": "pw-quant-deterministic-v1",
+          "executionMode": "DETERMINISTIC_QUANT",
+          "citedEvidenceIds": [
+            "e4"
+          ]
+        },
+        {
+          "agentId": "HISTORICAL_PROBABILITY_ANALYST",
+          "agentName": "Historical Probability Analyst",
+          "stance": "BEARISH",
+          "directionalScore": -21,
+          "confidence": 22,
+          "provider": "PredictWise Deterministic Quant Engine",
+          "model": "pw-quant-deterministic-v1",
+          "executionMode": "DETERMINISTIC_QUANT",
+          "citedEvidenceIds": [
+            "e5"
+          ]
+        },
+        {
+          "agentId": "BULL_CASE_ANALYST",
+          "agentName": "Bull Case Analyst",
+          "stance": "BULLISH",
+          "directionalScore": 36,
+          "confidence": 44,
+          "provider": "PredictWise Deterministic Quant Engine",
+          "model": "pw-quant-deterministic-v1",
+          "executionMode": "DETERMINISTIC_QUANT",
+          "citedEvidenceIds": [
+            "e1",
+            "e2",
+            "e3",
+            "e4",
+            "e5"
+          ]
+        },
+        {
+          "agentId": "BEAR_CASE_ANALYST",
+          "agentName": "Bear Case Analyst",
+          "stance": "BEARISH",
+          "directionalScore": -90,
+          "confidence": 78,
+          "provider": "PredictWise Deterministic Quant Engine",
+          "model": "pw-quant-deterministic-v1",
+          "executionMode": "DETERMINISTIC_QUANT",
+          "citedEvidenceIds": [
+            "e1",
+            "e2",
+            "e3",
+            "e4",
+            "e5"
+          ]
+        },
+        {
+          "agentId": "RISK_ANALYST",
+          "agentName": "Risk Analyst",
+          "stance": "NEUTRAL",
+          "directionalScore": -25,
+          "confidence": 78,
+          "provider": "PredictWise Deterministic Quant Engine",
+          "model": "pw-quant-deterministic-v1",
+          "executionMode": "DETERMINISTIC_QUANT",
+          "citedEvidenceIds": [
+            "e6",
+            "e1",
+            "e4"
+          ],
+          "riskVerdict": "WATCH ONLY",
+          "vetoTriggered": false
+        },
+        {
+          "agentId": "FINAL_DECISION_SYNTHESIZER",
+          "agentName": "Final Decision Synthesizer",
+          "stance": "NEUTRAL",
+          "directionalScore": -40,
+          "confidence": 19,
+          "provider": "PredictWise Deterministic Quant Engine",
+          "model": "pw-quant-deterministic-v1",
+          "executionMode": "DETERMINISTIC_QUANT",
+          "citedEvidenceIds": [
+            "e1",
+            "e2",
+            "e3",
+            "e4",
+            "e5",
+            "e6"
+          ]
+        }
+      ],
+      "status": "PENDING",
+      "outcome": null
+    },
+    {
+      "analysisId": "ta-BEL-1796060986778",
+      "symbol": "BEL",
+      "sector": "Defence",
+      "timeframe": "5m",
+      "createdAt": "2026-11-30T17:49:46.777Z",
+      "createdAtMs": 1796060986777,
+      "horizonMinutes": 60,
+      "priceAtAnalysis": 410.65,
+      "decision": "NO TRADE",
+      "weightedCompositeScore": -45,
+      "calibratedConfidence": 20,
+      "entryPrice": null,
+      "stopLoss": null,
+      "target1": null,
+      "probUpPct": 27.45,
+      "probDownPct": 59.79,
+      "probSidewaysPct": 12.76,
+      "evidenceFingerprint": "ev-de9da67ce1216c76",
+      "hadActiveCatalyst": false,
+      "hadConfirmedPattern": true,
+      "specialists": [
+        {
+          "agentId": "QUANTITATIVE_ANALYST",
+          "agentName": "Quantitative Analyst",
+          "stance": "BEARISH",
+          "directionalScore": -74,
+          "confidence": 73,
+          "provider": "Google Gemini",
+          "model": "gemini-4-hydrogen",
+          "executionMode": "LLM_SPECIALIST",
+          "citedEvidenceIds": [
+            "e1"
+          ]
+        },
+        {
+          "agentId": "TECHNICAL_PATTERN_ANALYST",
+          "agentName": "Technical & Chart Pattern Analyst",
+          "stance": "BEARISH",
+          "directionalScore": -100,
+          "confidence": 84,
+          "provider": "Google Gemini",
+          "model": "gemini-3.1-flash-lite",
+          "executionMode": "LLM_SPECIALIST",
+          "citedEvidenceIds": [
+            "e1",
+            "e2"
+          ]
+        },
+        {
+          "agentId": "EQUITY_CATALYST_ANALYST",
+          "agentName": "Equity & Catalyst Research Analyst",
+          "stance": "NEUTRAL",
+          "directionalScore": 0,
+          "confidence": 35,
+          "provider": "PredictWise Deterministic Quant Engine",
+          "model": "pw-quant-deterministic-v1",
+          "executionMode": "DETERMINISTIC_QUANT",
+          "citedEvidenceIds": [
+            "e3"
+          ]
+        },
+        {
+          "agentId": "MARKET_REGIME_ANALYST",
+          "agentName": "Market & Regime Analyst",
+          "stance": "BULLISH",
+          "directionalScore": 55,
+          "confidence": 53,
+          "provider": "Google Gemini",
+          "model": "gemini-3.1-flash-lite",
+          "executionMode": "LLM_SPECIALIST",
+          "citedEvidenceIds": [
+            "e4"
+          ]
+        },
+        {
+          "agentId": "HISTORICAL_PROBABILITY_ANALYST",
+          "agentName": "Historical Probability Analyst",
+          "stance": "BEARISH",
+          "directionalScore": -21,
+          "confidence": 22,
+          "provider": "PredictWise Deterministic Quant Engine",
+          "model": "pw-quant-deterministic-v1",
+          "executionMode": "DETERMINISTIC_QUANT",
+          "citedEvidenceIds": [
+            "e5"
+          ]
+        },
+        {
+          "agentId": "BULL_CASE_ANALYST",
+          "agentName": "Bull Case Analyst",
+          "stance": "NEUTRAL",
+          "directionalScore": 26,
+          "confidence": 38,
+          "provider": "PredictWise Deterministic Quant Engine",
+          "model": "pw-quant-deterministic-v1",
+          "executionMode": "DETERMINISTIC_QUANT",
+          "citedEvidenceIds": [
+            "e1",
+            "e2",
+            "e3",
+            "e4",
+            "e5"
+          ]
+        },
+        {
+          "agentId": "BEAR_CASE_ANALYST",
+          "agentName": "Bear Case Analyst",
+          "stance": "BEARISH",
+          "directionalScore": -94,
+          "confidence": 80,
+          "provider": "PredictWise Deterministic Quant Engine",
+          "model": "pw-quant-deterministic-v1",
+          "executionMode": "DETERMINISTIC_QUANT",
+          "citedEvidenceIds": [
+            "e1",
+            "e2",
+            "e3",
+            "e4",
+            "e5"
+          ]
+        },
+        {
+          "agentId": "RISK_ANALYST",
+          "agentName": "Risk Analyst",
+          "stance": "NEUTRAL",
+          "directionalScore": -25,
+          "confidence": 78,
+          "provider": "PredictWise Deterministic Quant Engine",
+          "model": "pw-quant-deterministic-v1",
+          "executionMode": "DETERMINISTIC_QUANT",
+          "citedEvidenceIds": [
+            "e6",
+            "e1",
+            "e4"
+          ],
+          "riskVerdict": "WATCH ONLY",
+          "vetoTriggered": false
+        },
+        {
+          "agentId": "FINAL_DECISION_SYNTHESIZER",
+          "agentName": "Final Decision Synthesizer",
+          "stance": "NEUTRAL",
+          "directionalScore": -45,
+          "confidence": 20,
+          "provider": "PredictWise Deterministic Quant Engine",
+          "model": "pw-quant-deterministic-v1",
+          "executionMode": "DETERMINISTIC_QUANT",
+          "citedEvidenceIds": [
+            "e1",
+            "e2",
+            "e3",
+            "e4",
+            "e5",
+            "e6"
+          ]
+        }
+      ],
+      "status": "PENDING",
+      "outcome": null
+    },
+    {
+      "analysisId": "ta-RELIANCE-1796183035603",
+      "symbol": "RELIANCE",
+      "sector": "Energy",
+      "timeframe": "5m",
+      "createdAt": "2026-12-02T03:43:55.602Z",
+      "createdAtMs": 1796183035602,
+      "horizonMinutes": 60,
+      "priceAtAnalysis": 1369.1,
+      "decision": "WATCH",
+      "weightedCompositeScore": -67,
+      "calibratedConfidence": 34,
+      "entryPrice": null,
+      "stopLoss": null,
+      "target1": null,
+      "probUpPct": 24.17,
+      "probDownPct": 50.65,
+      "probSidewaysPct": 25.18,
+      "evidenceFingerprint": "ev-60d9609d9926dddf",
+      "hadActiveCatalyst": true,
+      "hadConfirmedPattern": true,
+      "specialists": [
+        {
+          "agentId": "QUANTITATIVE_ANALYST",
+          "agentName": "Quantitative Analyst",
+          "stance": "BEARISH",
+          "directionalScore": -76,
+          "confidence": 74,
+          "provider": "PredictWise Deterministic Quant Engine",
+          "model": "pw-quant-deterministic-v1",
+          "executionMode": "DETERMINISTIC_QUANT",
+          "citedEvidenceIds": [
+            "e1",
+            "e5"
+          ]
+        },
+        {
+          "agentId": "TECHNICAL_PATTERN_ANALYST",
+          "agentName": "Technical & Chart Pattern Analyst",
+          "stance": "BEARISH",
+          "directionalScore": -100,
+          "confidence": 84,
+          "provider": "PredictWise Deterministic Quant Engine",
+          "model": "pw-quant-deterministic-v1",
+          "executionMode": "DETERMINISTIC_QUANT",
+          "citedEvidenceIds": [
+            "e2",
+            "e1"
+          ]
+        },
+        {
+          "agentId": "EQUITY_CATALYST_ANALYST",
+          "agentName": "Equity & Catalyst Research Analyst",
+          "stance": "NEUTRAL",
+          "directionalScore": 0,
+          "confidence": 28,
+          "provider": "PredictWise Deterministic Quant Engine",
+          "model": "pw-quant-deterministic-v1",
+          "executionMode": "DETERMINISTIC_QUANT",
+          "citedEvidenceIds": [
+            "e3",
+            "e1"
+          ]
+        },
+        {
+          "agentId": "MARKET_REGIME_ANALYST",
+          "agentName": "Market & Regime Analyst",
+          "stance": "BEARISH",
+          "directionalScore": -55,
+          "confidence": 53,
+          "provider": "PredictWise Deterministic Quant Engine",
+          "model": "pw-quant-deterministic-v1",
+          "executionMode": "DETERMINISTIC_QUANT",
+          "citedEvidenceIds": [
+            "e4"
+          ]
+        },
+        {
+          "agentId": "HISTORICAL_PROBABILITY_ANALYST",
+          "agentName": "Historical Probability Analyst",
+          "stance": "BEARISH",
+          "directionalScore": -17,
+          "confidence": 22,
+          "provider": "PredictWise Deterministic Quant Engine",
+          "model": "pw-quant-deterministic-v1",
+          "executionMode": "DETERMINISTIC_QUANT",
+          "citedEvidenceIds": [
+            "e5"
+          ]
+        },
+        {
+          "agentId": "BULL_CASE_ANALYST",
+          "agentName": "Bull Case Analyst",
+          "stance": "NEUTRAL",
+          "directionalScore": 0,
+          "confidence": 22,
+          "provider": "PredictWise Deterministic Quant Engine",
+          "model": "pw-quant-deterministic-v1",
+          "executionMode": "DETERMINISTIC_QUANT",
+          "citedEvidenceIds": [
+            "e1",
+            "e2",
+            "e3",
+            "e4",
+            "e5"
+          ]
+        },
+        {
+          "agentId": "BEAR_CASE_ANALYST",
+          "agentName": "Bear Case Analyst",
+          "stance": "BEARISH",
+          "directionalScore": -100,
+          "confidence": 84,
+          "provider": "PredictWise Deterministic Quant Engine",
+          "model": "pw-quant-deterministic-v1",
+          "executionMode": "DETERMINISTIC_QUANT",
+          "citedEvidenceIds": [
+            "e1",
+            "e2",
+            "e3",
+            "e4",
+            "e5"
+          ]
+        },
+        {
+          "agentId": "RISK_ANALYST",
+          "agentName": "Risk Analyst",
+          "stance": "NEUTRAL",
+          "directionalScore": -25,
+          "confidence": 78,
+          "provider": "PredictWise Deterministic Quant Engine",
+          "model": "pw-quant-deterministic-v1",
+          "executionMode": "DETERMINISTIC_QUANT",
+          "citedEvidenceIds": [
+            "e6",
+            "e1",
+            "e4"
+          ],
+          "riskVerdict": "WATCH ONLY",
+          "vetoTriggered": false
+        },
+        {
+          "agentId": "FINAL_DECISION_SYNTHESIZER",
+          "agentName": "Final Decision Synthesizer",
+          "stance": "NEUTRAL",
+          "directionalScore": -67,
+          "confidence": 34,
+          "provider": "PredictWise Deterministic Quant Engine",
+          "model": "pw-quant-deterministic-v1",
+          "executionMode": "DETERMINISTIC_QUANT",
+          "citedEvidenceIds": [
+            "e1",
+            "e2",
+            "e3",
+            "e4",
+            "e5",
+            "e6"
+          ]
+        }
+      ],
+      "status": "COMPLETED",
+      "outcome": {
+        "evaluatedAt": "2026-12-02T10:15:55.796Z",
+        "horizonEndMs": 1796186635602,
+        "candlesUsed": 3,
+        "actualEndPrice": 1347.8,
+        "actualReturnPct": -1.56,
+        "niftyReturnPct": null,
+        "alphaVsNiftyPct": null,
+        "actualDirection": "DOWN",
+        "finalDecisionActionable": false,
+        "finalDecisionDirectionCorrect": null,
+        "target1Hit": false,
+        "stopLossHit": false,
+        "netPnlInr": 0,
+        "costsInr": 0,
+        "riskVetoSavedLoss": null,
+        "riskVetoBlockedWin": null,
+        "specialistOutcomes": {
+          "QUANTITATIVE_ANALYST": {
+            "directionCorrect": true,
+            "falsePositive": false,
+            "missedOpportunity": false
+          },
+          "TECHNICAL_PATTERN_ANALYST": {
+            "directionCorrect": true,
+            "falsePositive": false,
+            "missedOpportunity": false
+          },
+          "EQUITY_CATALYST_ANALYST": {
+            "directionCorrect": null,
+            "falsePositive": false,
+            "missedOpportunity": true
+          },
+          "MARKET_REGIME_ANALYST": {
+            "directionCorrect": true,
+            "falsePositive": false,
+            "missedOpportunity": false
+          },
+          "HISTORICAL_PROBABILITY_ANALYST": {
+            "directionCorrect": true,
+            "falsePositive": false,
+            "missedOpportunity": false
+          },
+          "BULL_CASE_ANALYST": {
+            "directionCorrect": null,
+            "falsePositive": false,
+            "missedOpportunity": true
+          },
+          "BEAR_CASE_ANALYST": {
+            "directionCorrect": true,
+            "falsePositive": false,
+            "missedOpportunity": false
+          },
+          "RISK_ANALYST": {
+            "directionCorrect": null,
+            "falsePositive": false,
+            "missedOpportunity": true
+          },
+          "FINAL_DECISION_SYNTHESIZER": {
+            "directionCorrect": null,
+            "falsePositive": false,
+            "missedOpportunity": true
+          }
+        }
+      }
+    },
+    {
+      "analysisId": "ta-RELIANCE-1796183614512",
+      "symbol": "RELIANCE",
+      "sector": "Energy",
+      "timeframe": "5m",
+      "createdAt": "2026-12-02T03:53:34.511Z",
+      "createdAtMs": 1796183614511,
+      "horizonMinutes": 60,
+      "priceAtAnalysis": 1355.1,
+      "decision": "WATCH",
+      "weightedCompositeScore": -52,
+      "calibratedConfidence": 35,
+      "entryPrice": null,
+      "stopLoss": null,
+      "target1": null,
+      "probUpPct": 26.56,
+      "probDownPct": 46.16,
+      "probSidewaysPct": 27.28,
+      "evidenceFingerprint": "ev-61e00f31b3566d70",
+      "hadActiveCatalyst": true,
+      "hadConfirmedPattern": true,
+      "specialists": [
+        {
+          "agentId": "QUANTITATIVE_ANALYST",
+          "agentName": "Quantitative Analyst",
+          "stance": "BEARISH",
+          "directionalScore": -64,
+          "confidence": 69,
+          "provider": "PredictWise Deterministic Quant Engine",
+          "model": "pw-quant-deterministic-v1",
+          "executionMode": "DETERMINISTIC_QUANT",
+          "citedEvidenceIds": [
+            "e1",
+            "e5"
+          ]
+        },
+        {
+          "agentId": "TECHNICAL_PATTERN_ANALYST",
+          "agentName": "Technical & Chart Pattern Analyst",
+          "stance": "BEARISH",
+          "directionalScore": -69,
+          "confidence": 73,
+          "provider": "PredictWise Deterministic Quant Engine",
+          "model": "pw-quant-deterministic-v1",
+          "executionMode": "DETERMINISTIC_QUANT",
+          "citedEvidenceIds": [
+            "e2",
+            "e1"
+          ]
+        },
+        {
+          "agentId": "EQUITY_CATALYST_ANALYST",
+          "agentName": "Equity & Catalyst Research Analyst",
+          "stance": "NEUTRAL",
+          "directionalScore": 0,
+          "confidence": 28,
+          "provider": "PredictWise Deterministic Quant Engine",
+          "model": "pw-quant-deterministic-v1",
+          "executionMode": "DETERMINISTIC_QUANT",
+          "citedEvidenceIds": [
+            "e3",
+            "e1"
+          ]
+        },
+        {
+          "agentId": "MARKET_REGIME_ANALYST",
+          "agentName": "Market & Regime Analyst",
+          "stance": "BEARISH",
+          "directionalScore": -55,
+          "confidence": 53,
+          "provider": "PredictWise Deterministic Quant Engine",
+          "model": "pw-quant-deterministic-v1",
+          "executionMode": "DETERMINISTIC_QUANT",
+          "citedEvidenceIds": [
+            "e4"
+          ]
+        },
+        {
+          "agentId": "HISTORICAL_PROBABILITY_ANALYST",
+          "agentName": "Historical Probability Analyst",
+          "stance": "NEUTRAL",
+          "directionalScore": -13,
+          "confidence": 22,
+          "provider": "PredictWise Deterministic Quant Engine",
+          "model": "pw-quant-deterministic-v1",
+          "executionMode": "DETERMINISTIC_QUANT",
+          "citedEvidenceIds": [
+            "e5"
+          ]
+        },
+        {
+          "agentId": "BULL_CASE_ANALYST",
+          "agentName": "Bull Case Analyst",
+          "stance": "NEUTRAL",
+          "directionalScore": 12,
+          "confidence": 29,
+          "provider": "PredictWise Deterministic Quant Engine",
+          "model": "pw-quant-deterministic-v1",
+          "executionMode": "DETERMINISTIC_QUANT",
+          "citedEvidenceIds": [
+            "e1",
+            "e2",
+            "e3",
+            "e4",
+            "e5"
+          ]
+        },
+        {
+          "agentId": "BEAR_CASE_ANALYST",
+          "agentName": "Bear Case Analyst",
+          "stance": "BEARISH",
+          "directionalScore": -80,
+          "confidence": 72,
+          "provider": "PredictWise Deterministic Quant Engine",
+          "model": "pw-quant-deterministic-v1",
+          "executionMode": "DETERMINISTIC_QUANT",
+          "citedEvidenceIds": [
+            "e1",
+            "e2",
+            "e3",
+            "e4",
+            "e5"
+          ]
+        },
+        {
+          "agentId": "RISK_ANALYST",
+          "agentName": "Risk Analyst",
+          "stance": "NEUTRAL",
+          "directionalScore": -25,
+          "confidence": 78,
+          "provider": "PredictWise Deterministic Quant Engine",
+          "model": "pw-quant-deterministic-v1",
+          "executionMode": "DETERMINISTIC_QUANT",
+          "citedEvidenceIds": [
+            "e6",
+            "e1",
+            "e4"
+          ],
+          "riskVerdict": "WATCH ONLY",
+          "vetoTriggered": false
+        },
+        {
+          "agentId": "FINAL_DECISION_SYNTHESIZER",
+          "agentName": "Final Decision Synthesizer",
+          "stance": "NEUTRAL",
+          "directionalScore": -52,
+          "confidence": 35,
+          "provider": "PredictWise Deterministic Quant Engine",
+          "model": "pw-quant-deterministic-v1",
+          "executionMode": "DETERMINISTIC_QUANT",
+          "citedEvidenceIds": [
+            "e1",
+            "e2",
+            "e3",
+            "e4",
+            "e5",
+            "e6"
+          ]
+        }
+      ],
+      "status": "COMPLETED",
+      "outcome": {
+        "evaluatedAt": "2026-12-02T10:15:55.796Z",
+        "horizonEndMs": 1796187214511,
+        "candlesUsed": 1,
+        "actualEndPrice": 1347.8,
+        "actualReturnPct": -0.54,
+        "niftyReturnPct": null,
+        "alphaVsNiftyPct": null,
+        "actualDirection": "DOWN",
+        "finalDecisionActionable": false,
+        "finalDecisionDirectionCorrect": null,
+        "target1Hit": false,
+        "stopLossHit": false,
+        "netPnlInr": 0,
+        "costsInr": 0,
+        "riskVetoSavedLoss": null,
+        "riskVetoBlockedWin": null,
+        "specialistOutcomes": {
+          "QUANTITATIVE_ANALYST": {
+            "directionCorrect": true,
+            "falsePositive": false,
+            "missedOpportunity": false
+          },
+          "TECHNICAL_PATTERN_ANALYST": {
+            "directionCorrect": true,
+            "falsePositive": false,
+            "missedOpportunity": false
+          },
+          "EQUITY_CATALYST_ANALYST": {
+            "directionCorrect": null,
+            "falsePositive": false,
+            "missedOpportunity": false
+          },
+          "MARKET_REGIME_ANALYST": {
+            "directionCorrect": true,
+            "falsePositive": false,
+            "missedOpportunity": false
+          },
+          "HISTORICAL_PROBABILITY_ANALYST": {
+            "directionCorrect": null,
+            "falsePositive": false,
+            "missedOpportunity": false
+          },
+          "BULL_CASE_ANALYST": {
+            "directionCorrect": null,
+            "falsePositive": false,
+            "missedOpportunity": false
+          },
+          "BEAR_CASE_ANALYST": {
+            "directionCorrect": true,
+            "falsePositive": false,
+            "missedOpportunity": false
+          },
+          "RISK_ANALYST": {
+            "directionCorrect": null,
+            "falsePositive": false,
+            "missedOpportunity": false
+          },
+          "FINAL_DECISION_SYNTHESIZER": {
+            "directionCorrect": null,
+            "falsePositive": false,
+            "missedOpportunity": false
+          }
+        }
+      }
+    },
+    {
+      "analysisId": "ta-RELIANCE-1796184154689",
+      "symbol": "RELIANCE",
+      "sector": "Energy",
+      "timeframe": "5m",
+      "createdAt": "2026-12-02T04:02:34.688Z",
+      "createdAtMs": 1796184154688,
+      "horizonMinutes": 60,
+      "priceAtAnalysis": 1347.8,
+      "decision": "NO TRADE",
+      "weightedCompositeScore": -54,
+      "calibratedConfidence": 15,
+      "entryPrice": null,
+      "stopLoss": null,
+      "target1": null,
+      "probUpPct": 30.94,
+      "probDownPct": 53.78,
+      "probSidewaysPct": 15.28,
+      "evidenceFingerprint": "ev-2a6dd44ef899d42b",
+      "hadActiveCatalyst": true,
+      "hadConfirmedPattern": true,
+      "specialists": [
+        {
+          "agentId": "QUANTITATIVE_ANALYST",
+          "agentName": "Quantitative Analyst",
+          "stance": "BEARISH",
+          "directionalScore": -64,
+          "confidence": 69,
+          "provider": "PredictWise Deterministic Quant Engine",
+          "model": "pw-quant-deterministic-v1",
+          "executionMode": "DETERMINISTIC_QUANT",
+          "citedEvidenceIds": [
+            "e1",
+            "e5"
+          ]
+        },
+        {
+          "agentId": "TECHNICAL_PATTERN_ANALYST",
+          "agentName": "Technical & Chart Pattern Analyst",
+          "stance": "BEARISH",
+          "directionalScore": -80,
+          "confidence": 78,
+          "provider": "PredictWise Deterministic Quant Engine",
+          "model": "pw-quant-deterministic-v1",
+          "executionMode": "DETERMINISTIC_QUANT",
+          "citedEvidenceIds": [
+            "e2",
+            "e1"
+          ]
+        },
+        {
+          "agentId": "EQUITY_CATALYST_ANALYST",
+          "agentName": "Equity & Catalyst Research Analyst",
+          "stance": "NEUTRAL",
+          "directionalScore": 0,
+          "confidence": 28,
+          "provider": "PredictWise Deterministic Quant Engine",
+          "model": "pw-quant-deterministic-v1",
+          "executionMode": "DETERMINISTIC_QUANT",
+          "citedEvidenceIds": [
+            "e3",
+            "e1"
+          ]
+        },
+        {
+          "agentId": "MARKET_REGIME_ANALYST",
+          "agentName": "Market & Regime Analyst",
+          "stance": "BEARISH",
+          "directionalScore": -55,
+          "confidence": 53,
+          "provider": "PredictWise Deterministic Quant Engine",
+          "model": "pw-quant-deterministic-v1",
+          "executionMode": "DETERMINISTIC_QUANT",
+          "citedEvidenceIds": [
+            "e4"
+          ]
+        },
+        {
+          "agentId": "HISTORICAL_PROBABILITY_ANALYST",
+          "agentName": "Historical Probability Analyst",
+          "stance": "BEARISH",
+          "directionalScore": -15,
+          "confidence": 40,
+          "provider": "PredictWise Deterministic Quant Engine",
+          "model": "pw-quant-deterministic-v1",
+          "executionMode": "DETERMINISTIC_QUANT",
+          "citedEvidenceIds": [
+            "e5"
+          ]
+        },
+        {
+          "agentId": "BULL_CASE_ANALYST",
+          "agentName": "Bull Case Analyst",
+          "stance": "NEUTRAL",
+          "directionalScore": 12,
+          "confidence": 29,
+          "provider": "PredictWise Deterministic Quant Engine",
+          "model": "pw-quant-deterministic-v1",
+          "executionMode": "DETERMINISTIC_QUANT",
+          "citedEvidenceIds": [
+            "e1",
+            "e2",
+            "e3",
+            "e4",
+            "e5"
+          ]
+        },
+        {
+          "agentId": "BEAR_CASE_ANALYST",
+          "agentName": "Bear Case Analyst",
+          "stance": "BEARISH",
+          "directionalScore": -94,
+          "confidence": 80,
+          "provider": "PredictWise Deterministic Quant Engine",
+          "model": "pw-quant-deterministic-v1",
+          "executionMode": "DETERMINISTIC_QUANT",
+          "citedEvidenceIds": [
+            "e1",
+            "e2",
+            "e3",
+            "e4",
+            "e5"
+          ]
+        },
+        {
+          "agentId": "RISK_ANALYST",
+          "agentName": "Risk Analyst",
+          "stance": "BEARISH",
+          "directionalScore": -85,
+          "confidence": 92,
+          "provider": "PredictWise Deterministic Quant Engine",
+          "model": "pw-quant-deterministic-v1",
+          "executionMode": "DETERMINISTIC_QUANT",
+          "citedEvidenceIds": [
+            "e6",
+            "e1",
+            "e4"
+          ],
+          "riskVerdict": "REJECTED",
+          "vetoTriggered": true
+        },
+        {
+          "agentId": "FINAL_DECISION_SYNTHESIZER",
+          "agentName": "Final Decision Synthesizer",
+          "stance": "NEUTRAL",
+          "directionalScore": -54,
+          "confidence": 15,
+          "provider": "PredictWise Deterministic Quant Engine",
+          "model": "pw-quant-deterministic-v1",
+          "executionMode": "DETERMINISTIC_QUANT",
+          "citedEvidenceIds": [
+            "e1",
+            "e2",
+            "e3",
+            "e4",
+            "e5",
+            "e6"
+          ]
+        }
+      ],
+      "status": "PENDING",
+      "outcome": null
+    },
+    {
+      "analysisId": "ta-PNB-1796207184114",
+      "symbol": "PNB",
+      "sector": "Banking",
+      "timeframe": "5m",
+      "createdAt": "2026-12-02T10:26:24.113Z",
+      "createdAtMs": 1796207184113,
+      "horizonMinutes": 60,
+      "priceAtAnalysis": 149.83,
+      "decision": "NO TRADE",
+      "weightedCompositeScore": 32,
+      "calibratedConfidence": 17,
+      "entryPrice": null,
+      "stopLoss": null,
+      "target1": null,
+      "probUpPct": 54.68,
+      "probDownPct": 21.96,
+      "probSidewaysPct": 23.36,
+      "evidenceFingerprint": "ev-630621164e8b6004",
+      "hadActiveCatalyst": true,
+      "hadConfirmedPattern": true,
+      "specialists": [
+        {
+          "agentId": "QUANTITATIVE_ANALYST",
+          "agentName": "Quantitative Analyst",
+          "stance": "BULLISH",
+          "directionalScore": 68,
+          "confidence": 71,
+          "provider": "PredictWise Deterministic Quant Engine",
+          "model": "pw-quant-deterministic-v1",
+          "executionMode": "DETERMINISTIC_QUANT",
+          "citedEvidenceIds": [
+            "e1",
+            "e5"
+          ]
+        },
+        {
+          "agentId": "TECHNICAL_PATTERN_ANALYST",
+          "agentName": "Technical & Chart Pattern Analyst",
+          "stance": "BULLISH",
+          "directionalScore": 84,
+          "confidence": 80,
+          "provider": "Google Gemini",
+          "model": "gemini-3.1-flash-lite",
+          "executionMode": "LLM_SPECIALIST",
+          "citedEvidenceIds": [
+            "e1",
+            "e2"
+          ]
+        },
+        {
+          "agentId": "EQUITY_CATALYST_ANALYST",
+          "agentName": "Equity & Catalyst Research Analyst",
+          "stance": "NEUTRAL",
+          "directionalScore": 0,
+          "confidence": 28,
+          "provider": "Google Gemini",
+          "model": "gemini-3.1-flash-lite",
+          "executionMode": "LLM_SPECIALIST",
+          "citedEvidenceIds": [
+            "e1",
+            "e3"
+          ]
+        },
+        {
+          "agentId": "MARKET_REGIME_ANALYST",
+          "agentName": "Market & Regime Analyst",
+          "stance": "BEARISH",
+          "directionalScore": -55,
+          "confidence": 53,
+          "provider": "Google Gemini",
+          "model": "gemini-3.1-flash-lite",
+          "executionMode": "LLM_SPECIALIST",
+          "citedEvidenceIds": [
+            "e4"
+          ]
+        },
+        {
+          "agentId": "HISTORICAL_PROBABILITY_ANALYST",
+          "agentName": "Historical Probability Analyst",
+          "stance": "BULLISH",
+          "directionalScore": 21,
+          "confidence": 42,
+          "provider": "PredictWise Deterministic Quant Engine",
+          "model": "pw-quant-deterministic-v1",
+          "executionMode": "DETERMINISTIC_QUANT",
+          "citedEvidenceIds": [
+            "e5"
+          ]
+        },
+        {
+          "agentId": "BULL_CASE_ANALYST",
+          "agentName": "Bull Case Analyst",
+          "stance": "BULLISH",
+          "directionalScore": 74,
+          "confidence": 68,
+          "provider": "PredictWise Deterministic Quant Engine",
+          "model": "pw-quant-deterministic-v1",
+          "executionMode": "DETERMINISTIC_QUANT",
+          "citedEvidenceIds": [
+            "e1",
+            "e2",
+            "e3",
+            "e4",
+            "e5"
+          ]
+        },
+        {
+          "agentId": "BEAR_CASE_ANALYST",
+          "agentName": "Bear Case Analyst",
+          "stance": "BEARISH",
+          "directionalScore": -40,
+          "confidence": 47,
+          "provider": "PredictWise Deterministic Quant Engine",
+          "model": "pw-quant-deterministic-v1",
+          "executionMode": "DETERMINISTIC_QUANT",
+          "citedEvidenceIds": [
+            "e1",
+            "e2",
+            "e3",
+            "e4",
+            "e5"
+          ]
+        },
+        {
+          "agentId": "RISK_ANALYST",
+          "agentName": "Risk Analyst",
+          "stance": "NEUTRAL",
+          "directionalScore": -25,
+          "confidence": 78,
+          "provider": "PredictWise Deterministic Quant Engine",
+          "model": "pw-quant-deterministic-v1",
+          "executionMode": "DETERMINISTIC_QUANT",
+          "citedEvidenceIds": [
+            "e6",
+            "e1",
+            "e4"
+          ],
+          "riskVerdict": "WATCH ONLY",
+          "vetoTriggered": false
+        },
+        {
+          "agentId": "FINAL_DECISION_SYNTHESIZER",
+          "agentName": "Final Decision Synthesizer",
+          "stance": "NEUTRAL",
+          "directionalScore": 32,
+          "confidence": 17,
+          "provider": "PredictWise Deterministic Quant Engine",
+          "model": "pw-quant-deterministic-v1",
+          "executionMode": "DETERMINISTIC_QUANT",
+          "citedEvidenceIds": [
+            "e1",
+            "e2",
+            "e3",
+            "e4",
+            "e5",
+            "e6"
+          ]
+        }
+      ],
+      "status": "PENDING",
+      "outcome": null
+    }
+  ]
+}

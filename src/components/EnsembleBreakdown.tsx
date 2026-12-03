@@ -48,7 +48,7 @@ const EnsembleBreakdown = ({ prediction, currentPrice }: EnsembleBreakdownProps)
     <div className="glass-card rounded-xl p-5 space-y-4">
       <div className="flex items-center justify-between">
         <h3 className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-muted-foreground">
-          <Brain className="h-4 w-4 text-primary" /> 8-Model Ensemble
+          <Brain className="h-4 w-4 text-primary" /> Quantitative Indicators &amp; AI Analytical Perspectives
         </h3>
         <span className={`rounded-full px-3 py-1 text-xs font-bold ${regime.className}`}>
           {regime.label}

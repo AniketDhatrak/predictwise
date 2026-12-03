@@ -1,0 +1,1750 @@
+# PREDICTWISE — MASTER OPEN-SOURCE QUANT, AI & MACHINE LEARNING ACCURACY UPGRADE
+
+## Mission
+
+Perform a comprehensive audit, research, engineering and quantitative intelligence upgrade of the existing PredictWise application.
+
+The primary objective is to materially improve:
+
+- Intraday stock prediction quality
+- Technical analysis accuracy
+- Chart pattern recognition
+- Market regime identification
+- Probability reliability and calibration
+- Stock selection
+- Entry, stop-loss and target calculation
+- Risk/reward analysis
+- News and catalyst interpretation
+- Historical testing
+- Continuous learning
+- Model reliability
+- Prediction evaluation
+- Detection of unreliable predictions and deteriorating strategies
+
+This is an **accuracy, quantitative research, intelligence and engineering upgrade—not a UI redesign or marketing exercise.**
+
+PredictWise is focused on Indian NSE individual stocks for intraday trading. Do not turn this into a Nifty, options, futures or commodities trading platform. Maintain the existing project's scope and architecture wherever practical.
+
+Do not promise guaranteed predictions or claim an improvement in accuracy unless the improvement is supported by actual testing.
+
+---
+
+# MASTER IMPLEMENTATION STRATEGY
+
+Follow this order. Do not skip phases or jump directly to feature development.
+
+1. Audit the existing PredictWise codebase.
+2. Identify existing bugs, architectural weaknesses and duplicate functionality.
+3. Research the exact GitHub repositories listed in this prompt.
+4. Discover additional relevant open-source projects where useful.
+5. Evaluate licensing, compatibility, maintenance, security and actual functionality.
+6. Fix existing critical reliability, persistence, scheduler and security issues.
+7. Validate the existing technical-indicator calculations.
+8. Upgrade quantitative chart-pattern recognition.
+9. Build a structured feature-engineering pipeline.
+10. Establish baseline prediction performance.
+11. Introduce ML models and benchmark them against existing PredictWise.
+12. Implement rigorous chronological validation.
+13. Improve probability calibration.
+14. Implement controlled continuous learning and drift detection.
+15. Integrate the selected open-source tools.
+16. Perform end-to-end testing.
+17. Compare new performance against the existing engine.
+18. Produce a transparent implementation and research report.
+
+Do not implement everything in a single unstructured pass.
+
+Prioritize reliability and evidence before new predictive features.
+
+---
+
+# PHASE 0 — AUDIT THE EXISTING PREDICTWISE CODEBASE
+
+Before modifying anything, inspect the current application thoroughly.
+
+Understand:
+
+- Existing frontend architecture
+- Backend architecture
+- Node.js/TypeScript implementation
+- Current Supabase configuration
+- Current data sources
+- Existing prediction engine
+- Existing technical indicators
+- Current pattern detection
+- Current news pipeline
+- Current AI/LLM integrations
+- Existing scheduler
+- Existing job queue
+- Current persistence system
+- Historical market-data storage
+- Prediction snapshots
+- Prediction outcome tracking
+- Existing notifications
+- Current charting system
+- Existing model evaluation
+- Current security and authentication
+- Existing testing infrastructure
+- Deployment architecture
+- Environment variables
+- Existing APIs
+- Existing database migrations
+
+Identify what is already implemented, what is incomplete, what is broken, and what needs improvement.
+
+## Audit requirements
+
+Create an internal implementation inventory covering:
+
+| System | Current status | Issues | Proposed action |
+|---|---|---|---|
+| Market data | | | |
+| Data validation | | | |
+| Indicators | | | |
+| Pattern detection | | | |
+| Prediction engine | | | |
+| AI analysis | | | |
+| News intelligence | | | |
+| Market regime | | | |
+| Scheduler | | | |
+| Queue | | | |
+| Database persistence | | | |
+| Historical predictions | | | |
+| Prediction outcomes | | | |
+| Model evaluation | | | |
+| Learning engine | | | |
+| Notifications | | | |
+| Security | | | |
+| Testing | | | |
+
+Do not unnecessarily rewrite working components.
+
+Fix critical bugs before adding more complexity.
+
+---
+
+# PHASE 1 — MANDATORY GITHUB REPOSITORY RESEARCH
+
+You must inspect the exact repositories below and use their actual source code, documentation, releases and license information to evaluate whether they can improve PredictWise.
+
+Do not rely only on your pre-existing knowledge.
+
+Do not blindly install every library.
+
+## 1. Pandas TA Classic
+
+GitHub:
+
+https://github.com/xgboosted/pandas-ta-classic
+
+Documentation:
+
+https://xgboosted.github.io/pandas-ta-classic/
+
+Investigate:
+
+- Technical indicators
+- Candlestick patterns
+- Additional indicators not currently supported by PredictWise
+- Calculation accuracy
+- Indicator validation
+- Compatibility
+- Dependencies
+- Performance
+
+Potential use:
+
+- Validate existing indicator calculations
+- Expand technical-analysis capabilities
+- Identify additional useful indicators
+- Compare results with PredictWise's existing calculations
+
+---
+
+## 2. TA-Lib
+
+GitHub:
+
+https://github.com/TA-Lib/ta-lib-python
+
+Official library:
+
+https://ta-lib.org/
+
+Investigate:
+
+- Technical indicators
+- Candlestick pattern recognition
+- Indicator calculation consistency
+- Supported patterns
+- Performance
+- Integration requirements
+- Native dependencies
+- License
+
+Potential use:
+
+- Technical-indicator verification
+- Candlestick pattern detection
+- Reference implementation for testing our own calculations
+- Identification of potential patterns
+
+Do not assume a candlestick pattern by itself creates a valid trade signal.
+
+---
+
+## 3. PyBroker
+
+GitHub:
+
+https://github.com/edtechre/pybroker
+
+Documentation:
+
+https://www.pybroker.com/
+
+Investigate:
+
+- Backtesting
+- ML strategy integration
+- Walk-forward testing
+- Training/testing separation
+- Parameter optimization
+- Slippage
+- Transaction costs
+- Strategy comparison
+- Performance metrics
+- Multi-symbol testing
+- Historical prediction validation
+
+Potential use:
+
+Establish a robust research and backtesting infrastructure for PredictWise.
+
+Use it to determine whether PredictWise's signals have a genuine historical edge.
+
+---
+
+## 4. River
+
+GitHub:
+
+https://github.com/online-ml/river
+
+Documentation:
+
+https://riverml.xyz/
+
+Investigate:
+
+- Online learning
+- Incremental model training
+- Streaming machine learning
+- Progressive validation
+- Online metrics
+- Concept drift detection
+- Adaptive learning
+- Anomaly detection
+
+Potential use:
+
+- Learning from completed predictions
+- Monitoring model performance over time
+- Detecting deteriorating strategies
+- Incrementally updating models where appropriate
+- Detecting changes in market behaviour
+
+Do not let an online learning model automatically change production predictions without validation and safeguards.
+
+---
+
+## 5. Sktime
+
+GitHub:
+
+https://github.com/sktime/sktime
+
+Documentation:
+
+https://www.sktime.net/
+
+Investigate:
+
+- Time-series forecasting
+- Time-series classification
+- Clustering
+- Anomaly detection
+- Forecasting model comparisons
+- Model pipelines
+- Time-series validation
+
+Potential use:
+
+- Benchmarking multiple forecasting approaches
+- Classifying market conditions
+- Evaluating price movement patterns
+- Experimental prediction models
+
+Do not assume generic time-series forecasting models are automatically suitable for intraday stock prediction.
+
+---
+
+## 6. TradingAgents
+
+GitHub:
+
+https://github.com/TauricResearch/TradingAgents
+
+Investigate:
+
+- Multi-agent architecture
+- Technical analysis agents
+- Research agents
+- News analysis
+- Bull and bear analysis
+- Trader decision workflow
+- Risk-management agents
+- Agent communication
+- Decision synthesis
+- Logging and traceability
+
+Potential use:
+
+Adapt useful independent-analysis architecture for PredictWise.
+
+Possible analytical roles:
+
+- Technical analyst
+- Market regime analyst
+- News/catalyst analyst
+- Chart pattern analyst
+- Quantitative probability analyst
+- Bull case analyst
+- Bear case analyst
+- Risk critic
+- Final decision synthesizer
+
+Do not copy the entire application unnecessarily.
+
+Do not assume multiple agents improve predictive accuracy simply because more AI agents are involved.
+
+---
+
+## 7. VectorBT
+
+GitHub:
+
+https://github.com/polakowo/vectorbt
+
+Documentation:
+
+https://vectorbt.dev/
+
+Investigate:
+
+- Strategy research
+- Backtesting
+- Parameter optimization
+- Portfolio and position analysis
+- Fast simulation
+- Performance analysis
+
+Potential use:
+
+Rapidly test alternative technical strategies, parameters, entry conditions and exits.
+
+**Verify its current license and commercial-use restrictions before integrating it into PredictWise.**
+
+If licensing does not fit the application, use alternative open-source tools or methodology references.
+
+---
+
+## 8. FinRL
+
+GitHub:
+
+https://github.com/AI4Finance-Foundation/FinRL
+
+Investigate:
+
+- Reinforcement learning
+- Financial ML research
+- Trading environments
+- Reward functions
+- Model training
+- Evaluation methods
+- Practical limitations
+
+Potential use:
+
+Research only initially.
+
+Do not prioritize reinforcement learning over basic, validated prediction models.
+
+Do not integrate RL into live PredictWise merely because it is available.
+
+---
+
+## 9. Awesome Open-Source Trading
+
+GitHub:
+
+https://github.com/WallStreetPete/awesome-open-source-trading
+
+Investigate the repository for additional relevant tools, libraries, frameworks, research projects and methodologies.
+
+Discover potentially useful projects related to:
+
+- Technical analysis
+- Quantitative research
+- Machine learning
+- Time-series analysis
+- Backtesting
+- Data collection
+- Market data
+- Chart patterns
+- Risk management
+- Financial ML
+- Strategy optimization
+- Trading systems
+- Prediction evaluation
+
+If you discover better maintained, more suitable or more reliable alternatives to the repositories above, investigate them as well.
+
+Do not limit the research to this list.
+
+---
+
+# PHASE 1A — REPOSITORY REVIEW REQUIREMENTS
+
+For every repository reviewed, evaluate:
+
+- Actual functionality
+- Official documentation
+- Source code where necessary
+- Latest releases
+- Recent development activity
+- Maintenance status
+- Open issues and significant limitations
+- License
+- Commercial-use compatibility
+- Dependencies
+- Security
+- Runtime requirements
+- Python requirements
+- Node.js compatibility
+- Integration complexity
+- Performance
+- Duplicate functionality within PredictWise
+- Relevance to NSE intraday trading
+- Whether it genuinely improves PredictWise
+
+For each repository, assign one of these statuses:
+
+### INTEGRATE
+
+Integrate the actual useful functionality into PredictWise.
+
+### ADAPT
+
+Adapt selected algorithms, methodologies, architecture or workflows without importing the complete library.
+
+### RESEARCH ONLY
+
+Use it for offline experimentation, benchmarking or research, but not production.
+
+### REJECT
+
+Do not use it. Clearly explain why.
+
+Create a research table:
+
+| Repository | License | Maintenance | Relevant functionality | Integration complexity | Decision |
+|---|---|---|---|---|---|
+
+For every INTEGRATE or ADAPT decision, document:
+
+- Exact functionality selected
+- Why it is useful
+- Which PredictWise component will use it
+- Whether it is production or research-only
+- How it will be tested
+- Expected benefit
+- Dependencies
+- Risks
+- Licensing considerations
+
+## Strict repository rules
+
+- Do not blindly install all repositories.
+- Do not clone entire applications unnecessarily.
+- Do not copy code without checking the license.
+- Do not introduce duplicate prediction engines.
+- Do not introduce duplicate schedulers.
+- Do not introduce dependencies without justification.
+- Do not claim functionality is integrated unless it actually is.
+- Do not fabricate repository features.
+- Do not treat stars or popularity as evidence of predictive accuracy.
+- Prefer actively maintained, lightweight and reliable tools.
+- Preserve the existing PredictWise architecture wherever possible.
+
+---
+
+# PHASE 2 — FIX EXISTING RELIABILITY, SECURITY AND DATA ISSUES
+
+Before developing new intelligence features, fix the existing critical problems discovered during the code audit.
+
+Prioritize:
+
+## Scheduler and queue
+
+- Verify scheduler and queue method compatibility.
+- Fix incorrect method names and signatures.
+- Fix job ID/key mismatches.
+- Ensure jobs transition correctly between queued, running, succeeded and failed.
+- Fix retry handling.
+- Fix concurrency tracking.
+- Fix stale jobs.
+- Prevent duplicate jobs.
+- Ensure scheduler recovery.
+- Add scheduler integration tests.
+
+## Persistence
+
+- Verify Supabase schema matches actual application queries and writes.
+- Fix column mismatches.
+- Fix prediction persistence.
+- Fix outcome persistence.
+- Fix scheduler logging.
+- Fix model evaluation persistence.
+- Fix migration issues.
+- Ensure failed writes are visible.
+- Ensure startup correctly verifies persistence.
+- Ensure the application does not falsely report that persistence is healthy.
+- Do not silently lose completed prediction data.
+
+## Security
+
+- Audit authentication and authorization.
+- Audit API endpoints.
+- Audit database RLS.
+- Audit public functions.
+- Audit rate limiting.
+- Audit trust of forwarded IP headers.
+- Audit secrets.
+- Audit notification endpoints.
+- Audit research service communication.
+
+## Data quality
+
+Validate:
+
+- Missing candles
+- Duplicate candles
+- Incorrect timestamps
+- Invalid OHLC relationships
+- Stale data
+- Incorrect volume
+- Trading-session alignment
+- Incomplete candles
+- Unexpected gaps
+- Data-provider failures
+- Market holidays
+- Incorrect symbol mappings
+
+Do not allow unreliable or stale data to silently generate high-confidence predictions.
+
+---
+
+# PHASE 3 — TECHNICAL INDICATOR VERIFICATION
+
+Use established technical-analysis libraries as calculation references.
+
+Validate PredictWise's current implementation of:
+
+- EMA
+- SMA
+- RSI
+- MACD
+- ATR
+- ADX
+- VWAP
+- Bollinger Bands
+- OBV
+- Volume indicators
+- Relative volume
+- Momentum
+- Stochastic indicators, if used
+- Candlestick calculations
+- Other indicators currently implemented
+
+## Verification process
+
+1. Use known historical OHLCV datasets.
+2. Calculate indicators using PredictWise.
+3. Calculate the same indicators using established libraries.
+4. Compare outputs.
+5. Identify discrepancies.
+6. Determine whether differences are caused by initialization, rounding, formulas or data.
+7. Fix genuine calculation errors.
+8. Add automated tests.
+9. Record verified results.
+
+Do not replace existing calculations unnecessarily.
+
+Do not add indicators merely to increase the number of indicators displayed.
+
+Prioritize indicators that provide distinct information.
+
+---
+
+# PHASE 4 — QUANTITATIVE CHART AND PATTERN RECOGNITION
+
+Upgrade PredictWise's pattern-detection system using actual OHLCV data.
+
+The objective is not simply to identify chart patterns visually.
+
+The objective is to detect patterns quantitatively, evaluate their reliability, determine whether they are confirmed or invalidated, and learn which patterns have historically been useful.
+
+## Pattern categories
+
+### Candlestick patterns
+
+- Bullish engulfing
+- Bearish engulfing
+- Hammer
+- Shooting star
+- Doji
+- Morning star
+- Evening star
+- Marubozu
+- Pin bars
+- Other relevant candlestick structures
+
+### Chart patterns
+
+- Bull flags
+- Bear flags
+- Ascending triangles
+- Descending triangles
+- Symmetrical triangles
+- Breakouts
+- Breakdown patterns
+- Double tops
+- Double bottoms
+- Head and shoulders
+- Inverse head and shoulders
+- Rising wedges
+- Falling wedges
+- Channels
+- Consolidation ranges
+- Support and resistance retests
+- Trend continuation
+- Trend reversal
+- Failed breakouts
+- Failed breakdowns
+
+### Intraday patterns
+
+- Opening range breakout
+- Opening range breakdown
+- VWAP reclaim
+- VWAP rejection
+- VWAP breakdown
+- EMA trend continuation
+- Volume breakout
+- Momentum expansion
+- Liquidity sweep
+- Reversal after an extended move
+- Intraday consolidation breakout
+- Gap continuation
+- Gap reversal
+- Trend exhaustion
+
+## Pattern detection methodology
+
+Use:
+
+- Actual OHLCV data
+- Candle geometry
+- Price structure
+- Swing highs and lows
+- Trend context
+- Relative volume
+- Volume confirmation
+- Volatility
+- ATR
+- Support and resistance
+- Market regime
+- Sector strength
+- Breakout confirmation
+- Retest behaviour
+- Momentum
+- Pattern invalidation criteria
+
+Do not rely exclusively on image recognition or LLM visual interpretation.
+
+Use quantitative data for pattern detection.
+
+LLMs may explain the pattern and its implications but should not fabricate chart observations.
+
+## Every detected pattern should contain
+
+- Pattern name
+- Direction
+- Detection timestamp
+- Formation period
+- Formation status
+- Confidence
+- Evidence
+- Key levels
+- Confirmation level
+- Invalidation level
+- Entry conditions
+- Stop-loss
+- Potential targets
+- Risk/reward
+- Expected time horizon
+- Volume confirmation
+- Market-regime context
+- Historical performance, if available
+- Sample size
+- Reliability status
+
+## Pattern lifecycle
+
+Classify patterns as:
+
+- FORMING
+- DETECTED
+- CONFIRMED
+- RETESTING
+- FAILED
+- INVALIDATED
+- COMPLETED
+
+Do not describe a forming pattern as confirmed.
+
+Do not assume a breakout is confirmed before appropriate price/volume confirmation.
+
+---
+
+# PHASE 5 — FEATURE ENGINEERING
+
+Build a robust quantitative feature-engineering pipeline.
+
+The ML models should not rely solely on raw RSI, EMA or MACD values.
+
+Explore useful features such as:
+
+## Price features
+
+- Returns over different time horizons
+- Percentage change
+- Price distance from VWAP
+- Price distance from EMA
+- Price distance from previous high/low
+- Distance from support/resistance
+- ATR-normalized price movement
+- Candle body percentage
+- Upper/lower wick ratios
+- Gap percentage
+- Range expansion
+- Range compression
+- Momentum acceleration
+- Swing structure
+
+## Volume features
+
+- Relative volume
+- Volume acceleration
+- Volume compared with historical time-of-day volume
+- Volume breakout
+- Volume anomaly
+- Price-volume relationship
+- Volume during breakout
+- Volume during retest
+- Accumulation/distribution proxies, where appropriate
+
+## Technical features
+
+- RSI
+- MACD
+- EMA relationships
+- VWAP position
+- ADX
+- ATR
+- Bollinger Band width
+- Trend strength
+- Momentum
+- Volatility
+- Indicator slope
+- Indicator crossovers
+- Indicator convergence/divergence
+
+## Market context
+
+- Market regime
+- Broad-market direction
+- Sector performance
+- Stock relative strength
+- Sector relative strength
+- Market breadth, where reliable
+- Volatility environment
+- Time of day
+- Opening range behaviour
+- Previous-day levels
+- Weekly levels
+
+## News and catalyst features
+
+- News sentiment
+- News materiality
+- Catalyst category
+- Catalyst freshness
+- Event importance
+- Positive/negative/neutral impact
+- Confirmed versus unconfirmed information
+- Whether the news appears priced in
+- Price response to news
+- Volume response to news
+- Time since catalyst
+- Event risk
+
+## Pattern features
+
+- Pattern type
+- Pattern age
+- Pattern confirmation quality
+- Pattern invalidation distance
+- Breakout strength
+- Volume confirmation
+- Retest quality
+- Historical pattern reliability
+
+## Feature-engineering requirements
+
+- Prevent look-ahead leakage.
+- Use only data available at the time of prediction.
+- Preserve feature timestamps.
+- Document features.
+- Track feature versions.
+- Detect missing features.
+- Avoid redundant features.
+- Evaluate feature importance.
+- Use ablation tests to determine which features actually improve performance.
+
+Do not add features merely because they sound sophisticated.
+
+---
+
+# PHASE 6 — ML PREDICTION BENCHMARKS
+
+Build a structured model-benchmarking system.
+
+The objective is to determine whether ML models actually improve PredictWise's predictions and trading expectancy on unseen data.
+
+## Baseline models
+
+First establish performance using:
+
+- Naive direction baseline
+- Random baseline
+- Previous candle momentum
+- Simple trend-following rules
+- Existing PredictWise prediction engine
+- Existing rule-based technical engine
+
+## Candidate ML models
+
+Evaluate progressively:
+
+### Level 1 — Simple models
+
+- Logistic Regression
+- Linear models where suitable
+
+### Level 2 — Tree-based models
+
+- Random Forest
+- Gradient Boosting
+- XGBoost, if compatible
+- LightGBM, if compatible
+
+### Level 3 — Time-series models
+
+- Selected models from sktime
+- Forecasting and classification approaches appropriate for the task
+
+### Level 4 — Online models
+
+- Selected River models
+- Incremental models
+- Online learning methods
+
+### Level 5 — Experimental models
+
+- Deep learning
+- Reinforcement learning
+- FinRL-related research
+
+Keep advanced models research-only unless they demonstrate measurable improvement.
+
+## Model objectives
+
+Depending on the available data, predict:
+
+- Probability of upward movement
+- Probability of downward movement
+- Probability of sideways movement
+- Expected price range
+- Expected volatility
+- Target probability
+- Stop-loss probability
+- Expected move within a selected timeframe
+- Breakout continuation probability
+- Reversal probability
+- Pattern success probability
+- Trade quality
+
+Do not force every model to predict exact future prices.
+
+For intraday trading, probabilities, expected ranges and risk-adjusted outcomes may be more useful than false precision.
+
+---
+
+# PHASE 7 — LABELING AND HISTORICAL VALIDATION
+
+Implement defensible historical prediction labels.
+
+Evaluate methodologies such as triple-barrier labeling.
+
+## Potential outcomes
+
+- Upper target reached first
+- Stop-loss reached first
+- Time horizon expired
+- Sideways outcome
+- Directional success
+- Directional failure
+- Target achieved
+- Target not achieved
+- Invalidated setup
+- Opportunity missed
+
+## Triple-barrier methodology
+
+Where appropriate, use:
+
+- Profit-taking barrier
+- Stop-loss barrier
+- Time-expiry barrier
+
+Use volatility-adjusted barriers where justified.
+
+Ensure labels reflect realistic intraday trading outcomes.
+
+## Validation requirements
+
+Use chronological walk-forward testing.
+
+Example:
+
+1. Train on a historical period.
+2. Test on the next unseen period.
+3. Expand the training period.
+4. Test on the next chronological period.
+5. Repeat.
+6. Aggregate results.
+
+Where appropriate, investigate:
+
+- Purged validation
+- Embargo periods
+- Leakage prevention
+- Overlapping-label contamination
+- Survivorship bias
+- Multiple-testing bias
+
+## Prevent
+
+- Look-ahead bias
+- Data leakage
+- Overfitting
+- Survivorship bias
+- Future data contamination
+- Training/test overlap
+- Overlapping-label contamination
+- Unrealistic fills
+- Ignoring brokerage and transaction costs
+- Ignoring slippage
+- Unrealistic entry assumptions
+- Testing on the same data used for model selection
+
+A model that looks profitable only on the training data is not acceptable.
+
+---
+
+# PHASE 8 — PREDICTION QUALITY, CALIBRATION AND PERFORMANCE
+
+Evaluate every predictive model using multiple metrics.
+
+## Directional metrics
+
+- Directional accuracy
+- Precision
+- Recall
+- F1-score, where useful
+- Confusion matrix
+- UP/DOWN/SIDEWAYS performance
+
+## Probability metrics
+
+- Brier score
+- Log loss
+- Probability calibration
+- Reliability diagrams
+- Calibration by confidence bucket
+
+## Trading performance
+
+- Expectancy
+- Average win
+- Average loss
+- Win rate
+- Profit factor
+- Risk/reward
+- Maximum drawdown
+- Sharpe ratio, where appropriate
+- Trade frequency
+- Exposure
+- Net P&L
+- Performance after transaction costs
+- Performance after slippage
+
+## Model analysis
+
+Break down performance by:
+
+- Stock
+- Sector
+- Market regime
+- Time of day
+- Strategy
+- Pattern
+- Volume condition
+- Volatility
+- News catalyst
+- Confidence bucket
+- Direction
+- Prediction horizon
+
+## Probability calibration
+
+If PredictWise predicts a probability of 70%, the system must evaluate whether predictions in that probability range actually achieve the defined outcome at a comparable rate over a sufficiently large sample.
+
+Use:
+
+- Calibration curves
+- Brier score
+- Log loss
+- Confidence buckets
+- Separate calibration by strategy
+- Separate calibration by direction
+- Separate calibration by market regime
+
+Do not label an uncalibrated prediction as a reliable 85% probability.
+
+If insufficient data exists, clearly label the probability:
+
+- EXPERIMENTAL
+- UNCALIBRATED
+- SAMPLE TOO SMALL
+
+---
+
+# PHASE 9 — MARKET REGIME DETECTION
+
+Develop a market-regime classification system.
+
+Identify conditions such as:
+
+- Strong bullish trend
+- Strong bearish trend
+- Sideways market
+- High volatility
+- Low volatility
+- Momentum market
+- Range-bound market
+- Breakout environment
+- Reversal environment
+- Unstable market
+- Event-driven market
+
+Use relevant data such as:
+
+- Price structure
+- Trend strength
+- ADX
+- ATR
+- Volatility
+- Market breadth
+- Sector strength
+- Relative volume
+- Momentum
+- VWAP behaviour
+- Opening range behaviour
+
+The regime should influence:
+
+- Strategy selection
+- Prediction weighting
+- Confidence
+- Trade qualification
+- Stop-loss/target distances
+- Pattern reliability
+- Model selection
+
+Do not force a strategy to operate in an environment where it historically performs poorly.
+
+---
+
+# PHASE 10 — NEWS AND CATALYST INTELLIGENCE
+
+Upgrade news analysis so PredictWise understands actual catalysts instead of merely assigning sentiment to headlines.
+
+Analyse relevant:
+
+- NSE announcements
+- BSE announcements
+- Company filings
+- Earnings
+- Quarterly results
+- Orders
+- Contracts
+- Mergers and acquisitions
+- Fundraising
+- Promoter actions
+- Regulatory events
+- SEBI announcements
+- RBI announcements
+- Government policy
+- Sector developments
+- Economic developments
+- Legal developments
+- Court decisions
+- Management changes
+- Corporate governance
+- Negative events
+- Fraud or investigations
+- Downgrades
+- Debt concerns
+- Other material events
+
+## Every relevant news event should be evaluated for
+
+- Source credibility
+- Confirmation
+- Event category
+- Materiality
+- Directional impact
+- Potential magnitude
+- Freshness
+- Whether it is new information
+- Whether the event is already priced in
+- Price reaction
+- Volume reaction
+- Sector reaction
+- Market-regime context
+- Catalyst duration
+- Potential risks
+- Contradictory information
+
+## News requirements
+
+- Do not fabricate news.
+- Do not treat rumours as confirmed facts.
+- Do not assume positive news guarantees price appreciation.
+- Do not assume negative news guarantees a decline.
+- Do not trade solely based on news sentiment.
+- Combine news with actual market reaction, price structure, volume, technicals and risk.
+- Clearly distinguish verified information from interpretation.
+
+---
+
+# PHASE 11 — MULTI-AGENT ANALYSIS
+
+Evaluate whether a multi-agent system genuinely improves the quality of PredictWise.
+
+Adapt useful workflows from TradingAgents and other researched repositories.
+
+Possible independent analytical roles:
+
+## 1. Technical analyst
+
+Analyses:
+
+- Trend
+- Indicators
+- Price action
+- VWAP
+- EMA
+- Support/resistance
+- Momentum
+- Volume
+- Breakout/breakdown
+
+## 2. Pattern analyst
+
+Analyses:
+
+- Chart patterns
+- Candlestick structures
+- Pattern lifecycle
+- Confirmation
+- Invalidation
+- Historical pattern reliability
+
+## 3. News analyst
+
+Analyses:
+
+- Company news
+- Corporate catalysts
+- Regulatory events
+- Sector events
+- Materiality
+- Price impact
+
+## 4. Market regime analyst
+
+Analyses:
+
+- Market conditions
+- Sector conditions
+- Volatility
+- Broad-market trend
+- Market breadth
+- Relative strength
+
+## 5. Quantitative probability analyst
+
+Analyses:
+
+- Historical probabilities
+- Model outputs
+- Feature evidence
+- Prediction calibration
+- Expected movement
+- Historical outcomes
+
+## 6. Bull-case analyst
+
+Builds the strongest evidence-based argument for the predicted upward movement.
+
+## 7. Bear-case analyst
+
+Challenges the setup and identifies downside risks, false breakouts and reasons the prediction could fail.
+
+## 8. Risk analyst
+
+Evaluates:
+
+- Entry
+- Stop-loss
+- Targets
+- Risk/reward
+- Volatility
+- Liquidity
+- Position risk
+- Event risk
+- Invalidations
+
+## 9. Final decision engine
+
+Synthesizes the independent analyses.
+
+The final engine must consider:
+
+- Evidence quality
+- Data quality
+- Model performance
+- Historical reliability
+- Agent disagreement
+- Risk
+- Market regime
+- Expected reward
+- Confidence calibration
+
+## Multi-agent rules
+
+- Do not create fake independent models.
+- Do not claim that multiple providers are used unless actually integrated.
+- Do not fabricate consensus.
+- Do not use a simple majority vote.
+- Do not allow LLMs to override quantitative data without evidence.
+- Track disagreement.
+- Record each agent's reasoning and supporting evidence.
+- Evaluate whether multi-agent analysis improves outcomes.
+- If it does not improve outcomes, simplify the architecture.
+
+---
+
+# PHASE 12 — CONTROLLED CONTINUOUS LEARNING
+
+Every completed prediction should become an evaluation sample.
+
+Build a controlled learning loop.
+
+## Prediction tracking
+
+Record immutable snapshots of:
+
+- Stock
+- Timestamp
+- Market conditions
+- Market regime
+- Technical indicators
+- Features
+- Pattern
+- News context
+- Model version
+- Strategy version
+- Prediction
+- Probabilities
+- Entry
+- Stop-loss
+- Targets
+- Expected timeframe
+- Data sources
+- Data freshness
+- Confidence
+- Reasoning
+- Risk factors
+
+Never overwrite the original prediction with hindsight.
+
+## Outcome tracking
+
+When the outcome period completes, record:
+
+- Actual price movement
+- Actual direction
+- Target hit
+- Stop-loss hit
+- Time expiry
+- Maximum favourable excursion
+- Maximum adverse excursion
+- Actual return
+- Net return after costs
+- Prediction error
+- Outcome timestamp
+
+## Learning engine
+
+The system should:
+
+- Update performance statistics
+- Track model accuracy
+- Track probability calibration
+- Track model drift
+- Detect deteriorating strategies
+- Detect unreliable patterns
+- Evaluate features
+- Compare strategies
+- Evaluate agent performance
+- Adjust weights only when supported by evidence
+- Maintain model version history
+- Maintain a champion and challenger model
+- Maintain a baseline
+- Prevent unvalidated models from replacing production models
+
+## Champion/challenger model architecture
+
+Maintain:
+
+### Champion
+
+The current validated model used for production predictions.
+
+### Challenger
+
+A new model being evaluated.
+
+### Baseline
+
+A simple model or rule-based benchmark.
+
+A challenger should not replace the champion merely because it performs better on a small sample or a short period.
+
+Require:
+
+- Adequate sample size
+- Chronological out-of-sample validation
+- Performance across multiple market regimes
+- Calibration
+- Risk-adjusted evaluation
+- Cost-adjusted performance
+- Stability
+
+## Learning safeguards
+
+- Never train using an outcome before it has completed.
+- Never leak future data into past predictions.
+- Never modify historical prediction snapshots.
+- Never promote models automatically without validation.
+- Never interpret a small sample as statistically reliable.
+- Never hide deteriorating performance.
+- Track model versions and evaluation history.
+
+---
+
+# PHASE 13 — INTEGRATION ARCHITECTURE
+
+PredictWise currently uses an existing application architecture.
+
+Preserve the existing frontend, scheduler and core system unless there is a strong technical reason to change them.
+
+Do not force Python libraries into a Node.js runtime.
+
+If Python libraries are genuinely needed, consider a separate, isolated Quant/ML service.
+
+## Possible service responsibilities
+
+- Indicator verification
+- Quantitative indicator calculations
+- Pattern detection
+- Feature generation
+- Model inference
+- Model training
+- Model benchmarking
+- Backtesting
+- Walk-forward validation
+- Probability calibration
+- Model evaluation
+- Drift detection
+- Research experiments
+
+## Architecture requirements
+
+- Secure API communication
+- Authentication between services
+- Request validation
+- Response validation
+- Error handling
+- Logging
+- Versioned API contracts
+- Health checks
+- Timeouts
+- Retry logic where appropriate
+- Data freshness validation
+- Rate limiting
+- Model version tracking
+- Clear separation between research and production
+
+## Integration rules
+
+- Do not create duplicate schedulers.
+- Do not create duplicate prediction engines.
+- Do not unnecessarily rewrite the frontend.
+- Do not break existing PredictWise features.
+- Do not remove existing functionality without justification.
+- Do not introduce unverified production dependencies.
+- Keep experimental models isolated.
+- Maintain backward compatibility where practical.
+- Ensure the system can still operate safely when the research/ML service is unavailable.
+
+If a Python service is not justified, use the best compatible alternatives within the existing architecture and explain the decision.
+
+---
+
+# PHASE 14 — EVIDENCE BEFORE PRODUCTION DEPLOYMENT
+
+No new model or prediction engine should automatically become the production model.
+
+Before enabling it in production:
+
+1. Compare it against the existing PredictWise engine.
+2. Compare it against simple baseline models.
+3. Use chronological walk-forward validation.
+4. Test on unseen data.
+5. Include transaction costs.
+6. Include realistic slippage.
+7. Evaluate different market regimes.
+8. Check probability calibration.
+9. Check sample size.
+10. Evaluate risk-adjusted expectancy.
+11. Check drawdown.
+12. Check stability.
+13. Check whether performance is concentrated in a small number of stocks or trades.
+14. Evaluate feature importance.
+15. Perform ablation testing.
+16. Evaluate pattern performance.
+17. Document results.
+
+## Production promotion rules
+
+A new model must remain in:
+
+- RESEARCH
+- EXPERIMENTAL
+- CHALLENGER
+- UNBACKTESTED
+
+until sufficient evidence exists.
+
+Only promote a model when it demonstrates credible improvements over the champion and baseline.
+
+If a new model does not improve performance, do not deploy it just because it is more complex.
+
+---
+
+# PHASE 15 — END-TO-END TESTING
+
+Create and execute tests covering the entire PredictWise system.
+
+## Technical calculations
+
+- Indicator accuracy
+- Indicator initialization
+- Indicator edge cases
+- Missing data
+- Invalid candles
+- Candle alignment
+
+## Pattern detection
+
+- Correct detection
+- False detections
+- Confirmation
+- Failure
+- Invalidation
+- Pattern lifecycle
+
+## Prediction
+
+- Model inference
+- Probabilities
+- Direction
+- Confidence
+- Risk/reward
+- Invalid data
+- Missing providers
+
+## ML
+
+- Training/test separation
+- Walk-forward validation
+- Leakage prevention
+- Calibration
+- Benchmark comparison
+- Model versioning
+
+## Learning
+
+- Outcome completion
+- Learning update
+- Drift detection
+- Champion/challenger evaluation
+- Model promotion restrictions
+
+## Reliability
+
+- Scheduler
+- Queue
+- Retries
+- Recovery
+- Database persistence
+- Provider failure
+- Service failure
+- Notification failure
+- Timeout handling
+
+## Security
+
+- Authentication
+- Authorization
+- API validation
+- Rate limiting
+- Secrets
+- Database access
+- Service-to-service authentication
+
+## Deployment
+
+- Production build
+- Migration validation
+- Environment variables
+- Health checks
+- Startup
+- Runtime errors
+- Production dependencies
+
+Do not report tests as successful unless they have actually been executed.
+
+---
+
+# PHASE 16 — FINAL RESEARCH AND IMPLEMENTATION REPORT
+
+At completion, provide a transparent report.
+
+## A. Repository research
+
+For every repository:
+
+- Repository link
+- Actual functionality reviewed
+- License
+- Maintenance status
+- Compatibility
+- Decision
+- Features integrated
+- Features rejected
+- Reason
+
+## B. Existing codebase changes
+
+- Bugs fixed
+- Reliability improvements
+- Persistence changes
+- Security improvements
+- Scheduler changes
+- Data-quality improvements
+
+## C. Quantitative improvements
+
+- Indicators verified
+- Calculation discrepancies corrected
+- Patterns implemented
+- Features added
+- Models evaluated
+- Models integrated
+- Baselines established
+
+## D. Prediction benchmark results
+
+Compare:
+
+- Existing PredictWise engine
+- Simple baseline
+- Each challenger model
+- Final selected model
+
+Report:
+
+- Sample size
+- Date range
+- Walk-forward methodology
+- Directional accuracy
+- Precision/recall, where applicable
+- Brier score
+- Log loss
+- Calibration
+- Expectancy
+- Win rate
+- Profit factor
+- Drawdown
+- Cost-adjusted performance
+- Market-regime performance
+- Pattern performance
+
+## E. Implementation status
+
+Clearly distinguish:
+
+- IMPLEMENTED AND TESTED
+- IMPLEMENTED BUT NOT FULLY TESTED
+- RESEARCH ONLY
+- EXPERIMENTAL
+- UNBACKTESTED
+- NOT IMPLEMENTED
+- REJECTED
+
+## F. Limitations
+
+Report:
+
+- Data limitations
+- Historical-data limitations
+- Data-provider reliability
+- Model limitations
+- Small sample sizes
+- Market-regime limitations
+- Accuracy limitations
+- Unvalidated strategies
+- Remaining technical debt
+
+## G. Next research phase
+
+Recommend the highest-value next improvements based on actual findings.
+
+Do not recommend additional complexity without evidence that it could solve a measurable problem.
+
+---
+
+# NON-NEGOTIABLE RULES
+
+1. Never fabricate market data.
+2. Never fabricate technical indicators.
+3. Never fabricate chart patterns.
+4. Never fabricate news.
+5. Never fabricate model predictions.
+6. Never fabricate model consensus.
+7. Never fabricate historical accuracy.
+8. Never fabricate backtest results.
+9. Never fabricate repository integration.
+10. Never fabricate test results.
+11. Never claim predictive accuracy improvements without evidence.
+12. Never claim a prediction is guaranteed.
+13. Never assume an open-source repository is reliable merely because it is popular.
+14. Never blindly install every library.
+15. Never introduce unnecessary complexity.
+16. Never ignore licensing.
+17. Never allow look-ahead bias.
+18. Never allow data leakage.
+19. Never promote an unvalidated model into production.
+20. Never let an LLM invent missing market data.
+21. Never hide uncertainty.
+22. Never treat a high confidence percentage as validated if it is not calibrated.
+23. Never allow a failed data provider to silently produce misleading predictions.
+24. Never use accuracy alone to evaluate trading performance.
+25. Always consider costs, slippage, risk, drawdown and expectancy.
+26. Always distinguish research from production.
+27. Always preserve immutable historical predictions.
+28. Always track actual outcomes.
+29. Always use evidence to decide whether a model is better.
+30. If data is insufficient, explicitly report INSUFFICIENT DATA.
+
+---
+
+# FINAL OBJECTIVE
+
+Transform PredictWise from a rule-based stock prediction and technical-analysis application into a progressively improving, evidence-driven quantitative intraday intelligence platform.
+
+The improvement must come from:
+
+- Better data
+- More accurate calculations
+- Stronger quantitative pattern recognition
+- Better feature engineering
+- More robust models
+- Independent analysis
+- Rigorous historical testing
+- Probability calibration
+- Risk-adjusted evaluation
+- Controlled learning
+- Drift detection
+- Better reliability
+- Verified open-source integrations
+
+**Do not optimize for the appearance of intelligence. Optimize for measurable predictive reliability and risk-adjusted outcomes.**
+
+Do not create marketing content.
+
+Do not unnecessarily redesign the UI.
+
+Do not simply add more indicators or AI agents.
+
+Research first. Audit second. Fix reliability third. Implement carefully. Test rigorously. Compare against the existing system. Promote only evidence-backed improvements.
+
+The final PredictWise system must know when its predictions are reliable, when they are uncertain, when a setup is invalidated, when the data is insufficient, and when the correct decision is NO TRADE.

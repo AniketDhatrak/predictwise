@@ -1,85 +1,95 @@
 /**
- * Central hook that derives ALL market data from live APIs.
- * Eliminates static/mock sentiment, index values, and sector data.
+ * Central hook that derives market overview, breadth, and indices from authenticated /api/market/overview.
+ * Zero mock data.
  */
 import { useMemo } from "react";
-import { useLiveQuotes, type LiveQuotesResponse } from "@/hooks/useLiveStockData";
-import type { MarketSentiment, SectorData } from "@/data/mockData";
-import { allStocks } from "@/data/mockData";
+import { useQuery } from "@tanstack/react-query";
+import { apiFetch } from "@/lib/apiClient";
+import type { MarketSentiment, SectorData } from "@/types/market";
 
-// Sector mapping for stocks in our catalog
-const SECTOR_STOCKS: Record<string, string[]> = {
-  IT: ["TCS", "INFY", "WIPRO", "TATAELXSI", "PERSISTENT", "Dixon"],
-  Banking: ["HDFCBANK", "ICICIBANK"],
-  Energy: ["RELIANCE", "COALINDIA"],
-  Telecom: ["BHARTIARTL"],
-  Infra: ["LT", "IRFC"],
-  Auto: ["TATAMOTORS", "MARUTI"],
-  Pharma: ["SUNPHARMA"],
-  FMCG: ["HINDUNILVR"],
-  Media: ["ZOMATO"],
-};
+interface OverviewApiPayload {
+  fetchedAt: string;
+  marketOpenIst: boolean;
+  indices: Array<{
+    name: string;
+    symbol: string;
+    value: number | null;
+    change: number | null;
+    changePct: number | null;
+  }>;
+  regime: string;
+  breadth: {
+    advancers: number | null;
+    decliners: number | null;
+    unchanged: number | null;
+    ratio: number | null;
+  };
+  sectors: unknown;
+}
 
 function computeSentiment(niftyChangePct: number, sensexChangePct: number, advanceDeclineRatio: number): MarketSentiment {
-  // Weight: 40% NIFTY, 30% SENSEX, 30% advance/decline
   const indexScore = niftyChangePct * 0.4 + sensexChangePct * 0.3;
-  const breadthScore = (advanceDeclineRatio - 1) * 0.5; // >1 = bullish, <1 = bearish
+  const breadthScore = (advanceDeclineRatio - 1) * 0.5;
   const combined = indexScore + breadthScore;
-
   if (combined > 0.5) return "Bullish";
   if (combined < -0.5) return "Bearish";
   return "Neutral";
 }
 
-function computeSectors(liveData: LiveQuotesResponse | undefined): SectorData[] {
-  if (!liveData?.stocks) return [];
+function parseSectorList(raw: unknown): SectorData[] {
+  if (!raw) return [];
+  const list = Array.isArray(raw)
+    ? raw
+    : typeof raw === "object" && raw !== null
+      ? (Array.isArray((raw as Record<string, unknown>).sectors)
+          ? ((raw as Record<string, unknown>).sectors as unknown[])
+          : Array.isArray((raw as Record<string, unknown>).data)
+            ? ((raw as Record<string, unknown>).data as unknown[])
+            : [])
+      : [];
 
-  return Object.entries(SECTOR_STOCKS).map(([sectorName, symbols]) => {
-    const changes: number[] = [];
-    for (const sym of symbols) {
-      const stock = liveData.stocks[sym];
-      if (stock?.changePct !== undefined && stock.cmp > 0) {
-        changes.push(stock.changePct);
-      }
-    }
-    const avgChange = changes.length > 0
-      ? changes.reduce((a, b) => a + b, 0) / changes.length
-      : 0;
-
-    const momentum: "Strong" | "Moderate" | "Weak" =
-      avgChange > 1.0 ? "Strong" : avgChange > 0 ? "Moderate" : "Weak";
-
-    return { name: sectorName, change: Math.round(avgChange * 100) / 100, momentum };
-  }).sort((a, b) => b.change - a.change);
+  const out: SectorData[] = [];
+  for (const item of list) {
+    if (!item || typeof item !== "object") continue;
+    const rec = item as Record<string, unknown>;
+    const name = String(rec.sector ?? rec.index ?? rec.name ?? "").trim();
+    const change = Number(rec.changePct ?? rec.percentChange ?? rec.pChange ?? NaN);
+    if (!name || !Number.isFinite(change)) continue;
+    out.push({
+      name,
+      change: Math.round(change * 100) / 100,
+      momentum: change > 1.0 ? "Strong" : change > 0 ? "Moderate" : "Weak",
+    });
+  }
+  return out.sort((a, b) => b.change - a.change);
 }
 
 export function useMarketData() {
-  const allSymbols = useMemo(() => allStocks.map((s) => s.symbol), []);
-  const { data: liveData, isError, isLoading } = useLiveQuotes(allSymbols);
+  const { data, isError, isLoading } = useQuery<OverviewApiPayload>({
+    queryKey: ["market-overview"],
+    queryFn: async () => {
+      const res = await apiFetch("/api/market/overview");
+      if (!res.ok) throw new Error(`Overview failed: ${res.status}`);
+      return res.json();
+    },
+    staleTime: 60_000,
+    refetchInterval: 120_000,
+    retry: 1,
+  });
 
-  const isLive = !!liveData && !isError;
+  const isLive = !!data && !isError;
+  const nifty = data?.indices?.find((i) => i.symbol === "^NSEI");
+  const sensex = data?.indices?.find((i) => i.symbol === "^BSESN");
 
-  const nifty = liveData?.indices?.nifty;
-  const sensex = liveData?.indices?.sensex;
-
-  // Use 0 as default — don't fake values
   const niftyValue = nifty?.value ?? 0;
   const niftyChange = nifty?.changePct ?? 0;
   const sensexValue = sensex?.value ?? 0;
   const sensexChange = sensex?.changePct ?? 0;
-
-  const sectors = useMemo(() => computeSectors(liveData), [liveData]);
-
-  const { advancers, decliners } = useMemo(() => {
-    if (!liveData?.stocks) return { advancers: 0, decliners: 0 };
-    const stocks = Object.values(liveData.stocks).filter((s) => s.cmp > 0);
-    return {
-      advancers: stocks.filter((s) => s.changePct > 0).length,
-      decliners: stocks.filter((s) => s.changePct < 0).length,
-    };
-  }, [liveData]);
-
+  const advancers = data?.breadth?.advancers ?? 0;
+  const decliners = data?.breadth?.decliners ?? 0;
   const advanceDeclineRatio = decliners > 0 ? advancers / decliners : advancers > 0 ? 2 : 1;
+
+  const sectors = useMemo(() => parseSectorList(data?.sectors), [data?.sectors]);
 
   const sentiment: MarketSentiment = useMemo(() => {
     if (!isLive) return "Neutral";
@@ -90,7 +100,7 @@ export function useMarketData() {
     isLive,
     isLoading,
     isError,
-    liveData,
+    liveData: undefined,
     niftyValue,
     niftyChange,
     sensexValue,

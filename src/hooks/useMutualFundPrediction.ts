@@ -1,8 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
+import { getApiAccessToken } from "@/lib/apiClient";
 import type { ChartPoint } from "@/hooks/useLiveStockData";
 
-const PREDICT_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/mf-predict`;
-const AUTH_HEADER = `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`;
+const SUPABASE_URL = (import.meta.env.VITE_SUPABASE_URL || "").replace(/\/+$/, "");
+const PREDICT_URL = SUPABASE_URL ? `${SUPABASE_URL}/functions/v1/mf-predict` : "";
 
 export interface MFModelPrediction {
   predictedNav: number;
@@ -51,9 +52,16 @@ interface MFPredictInput {
 }
 
 async function fetchMFPrediction(fund: MFPredictInput, chartData: ChartPoint[]): Promise<MFPrediction> {
+  const token = getApiAccessToken();
+  if (!PREDICT_URL || !token) {
+    throw new Error("Authenticated Supabase session required for mutual fund prediction.");
+  }
   const resp = await fetch(PREDICT_URL, {
     method: "POST",
-    headers: { "Content-Type": "application/json", Authorization: AUTH_HEADER },
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${token}`,
+    },
     body: JSON.stringify({
       ...fund,
       chartData: chartData.slice(-120),

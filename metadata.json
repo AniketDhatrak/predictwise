@@ -1,0 +1,8 @@
+{
+  "name": "PredictWise — Trading Intelligence",
+  "description": "Evidence-based Indian stock market analytics, intraday trade engine, historical event intelligence, and calibrated prediction tracking.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

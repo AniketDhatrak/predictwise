@@ -136,13 +136,13 @@ const AIPredictionPanel = ({ prediction, isLoading, isError, currentPrice }: AIP
                 <p className="font-semibold text-foreground">Confidence Breakdown</p>
                 <p className="text-muted-foreground">Calibrated using:</p>
                 <ul className="space-y-0.5 text-muted-foreground">
-                  <li>• Model agreement across 8 models</li>
-                  <li>• Current market volatility</li>
-                  <li>• Historical prediction accuracy (MAPE)</li>
-                  <li>• ATR-based price range uncertainty</li>
+                  <li>• Quantitative technical &amp; AI perspective alignment</li>
+                  <li>• Realized OHLCV market volatility (Wilder ATR)</li>
+                  <li>• Out-of-sample walk-forward error (MAPE)</li>
+                  <li>• Marked EXPERIMENTAL until N ≥ 30 resolved outcomes</li>
                 </ul>
                 <p className="text-muted-foreground/70 text-[10px] pt-1 border-t border-border/40">
-                  Capped at 82% max. Penalized for high volatility & model disagreement.
+                  Qualitative AI confidence is never substituted for statistical trade probability.
                 </p>
               </TooltipContent>
             </Tooltip>
